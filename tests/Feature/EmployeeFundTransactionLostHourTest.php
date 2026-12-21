@@ -6,6 +6,7 @@ use App\Models\Employee;
 use App\Models\EmployeeFundTransaction;
 use App\Models\ResponsibilityCenter;
 use App\Models\User;
+use Database\Seeders\PermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
@@ -14,10 +15,29 @@ class EmployeeFundTransactionLostHourTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_it_persists_lost_hour_minutes_per_selected_employee(): void
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->seed(PermissionsSeeder::class);
+    }
+
+    // Fund-transaction endpoints are permission-gated, so the test user
+    // needs the admin role (all permissions); a bare authenticated user
+    // gets 403 on every call.
+    private function makeAdminUser(): User
     {
         /** @var User $user */
         $user = User::factory()->createOne();
+        $user->assignRole('admin');
+
+        return $user;
+    }
+
+    public function test_it_persists_lost_hour_minutes_per_selected_employee(): void
+    {
+        /** @var User $user */
+        $user = $this->makeAdminUser();
         $responsibilityCenter = ResponsibilityCenter::query()->create([
             'code' => 'RC-001',
             'name' => 'Scholarship Program',
@@ -58,7 +78,7 @@ class EmployeeFundTransactionLostHourTest extends TestCase
     public function test_it_persists_selected_employee_sort_order_for_cwa_listing(): void
     {
         /** @var User $user */
-        $user = User::factory()->createOne();
+        $user = $this->makeAdminUser();
         $responsibilityCenter = ResponsibilityCenter::query()->create([
             'code' => 'RC-ORDER',
             'name' => 'Scholarship Program',
@@ -126,7 +146,7 @@ class EmployeeFundTransactionLostHourTest extends TestCase
     public function test_it_persists_payee_and_agency_for_project_based_transactions(): void
     {
         /** @var User $user */
-        $user = User::factory()->createOne();
+        $user = $this->makeAdminUser();
         $responsibilityCenter = ResponsibilityCenter::query()->create([
             'code' => 'RC-002',
             'name' => 'Scholarship Program',
@@ -184,7 +204,7 @@ class EmployeeFundTransactionLostHourTest extends TestCase
     public function test_it_updates_status_and_basic_obr_fields_through_the_status_endpoint(): void
     {
         /** @var User $user */
-        $user = User::factory()->createOne();
+        $user = $this->makeAdminUser();
         $responsibilityCenter = ResponsibilityCenter::query()->create([
             'code' => 'RC-STATUS',
             'name' => 'Scholarship Program',
@@ -239,7 +259,7 @@ class EmployeeFundTransactionLostHourTest extends TestCase
     public function test_it_proxies_obr_tracking_info(): void
     {
         /** @var User $user */
-        $user = User::factory()->createOne();
+        $user = $this->makeAdminUser();
         Http::fake([
             'https://tracking.pgpict.com/api/obr-tracking-info*' => Http::response([
                 'tracking_information' => [
@@ -266,7 +286,7 @@ class EmployeeFundTransactionLostHourTest extends TestCase
     public function test_it_normalizes_transaction_status_labels_before_validation(): void
     {
         /** @var User $user */
-        $user = User::factory()->createOne();
+        $user = $this->makeAdminUser();
         $responsibilityCenter = ResponsibilityCenter::query()->create([
             'code' => 'RC-STATUS-LABEL',
             'name' => 'Scholarship Program',
@@ -309,7 +329,7 @@ class EmployeeFundTransactionLostHourTest extends TestCase
     public function test_it_rejects_pending_as_a_transaction_status(): void
     {
         /** @var User $user */
-        $user = User::factory()->createOne();
+        $user = $this->makeAdminUser();
         $responsibilityCenter = ResponsibilityCenter::query()->create([
             'code' => 'RC-STATUS-REJECT',
             'name' => 'Scholarship Program',
@@ -350,7 +370,7 @@ class EmployeeFundTransactionLostHourTest extends TestCase
     public function test_it_generates_a_new_transaction_id_after_a_soft_deleted_record(): void
     {
         /** @var User $user */
-        $user = User::factory()->createOne();
+        $user = $this->makeAdminUser();
         $responsibilityCenter = ResponsibilityCenter::query()->create([
             'code' => 'RC-003',
             'name' => 'Scholarship Program',
