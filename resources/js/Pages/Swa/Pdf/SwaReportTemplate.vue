@@ -76,100 +76,100 @@
                         <td style="text-align: center;">
                             <input v-if="taskValueAt(documentRow, 1)?.task_type === 'countable' && editable"
                                 v-model.number="taskValueAt(documentRow, 1).cell.numeric_value" v-keyfilter.int
-                                style="width: 100%; min-width: 56px; border: none; background: transparent; text-align: center; font-size: 11px; outline: none; color: #111827; opacity: 1;"
+                                style="width: 100%; min-width: 56px; border: none; background: transparent; text-align: center; font-size: 12px; outline: none; color: #111827; opacity: 1;"
                                 :disabled="!canManage || isSavingReport" />
                             <span v-else-if="taskValueAt(documentRow, 1)?.task_type === 'countable'"
-                                style="display: inline-flex; align-items: center; justify-content: center; width: 100%; min-height: 20px; font-size: 11px; font-weight: 600;">
+                                style="display: inline-flex; align-items: center; justify-content: center; width: 100%; min-height: 20px; font-size: 12px; font-weight: 600;">
                                 {{ formatNumericValue(taskValueAt(documentRow, 1)?.cell.numeric_value) }}
                             </span>
                             <button v-else-if="editable" type="button"
-                                style="width: 100%; min-height: 20px; border: none; background: transparent; font-size: 14px; font-weight: 700; line-height: 1; color: #111827; opacity: 1;"
+                                style="width: 100%; min-height: 20px; border: none; background: transparent; font-size: 15px; font-weight: 700; line-height: 1; color: #111827; opacity: 1;"
                                 :disabled="!canManage || isSavingReport"
                                 @click="toggleMarkValue(taskValueAt(documentRow, 1).cell)">
                                 {{ taskValueAt(documentRow, 1)?.cell.mark_value === 'check' ? '✓' : '-' }}
                             </button>
                             <span v-else
-                                style="display: inline-flex; align-items: center; justify-content: center; width: 100%; min-height: 20px; font-size: 11px; font-weight: 600;">{{
+                                style="display: inline-flex; align-items: center; justify-content: center; width: 100%; min-height: 20px; font-size: 12px; font-weight: 600;">{{
                                 taskValueAt(documentRow, 1)?.cell.mark_value === 'check' ? '✓' : '-' }}</span>
                         </td>
 
                         <td style="text-align: center;">
                             <input v-if="taskValueAt(documentRow, 2)?.task_type === 'countable' && editable"
                                 v-model.number="taskValueAt(documentRow, 2).cell.numeric_value" v-keyfilter.int
-                                style="width: 100%; min-width: 56px; border: none; background: transparent; text-align: center; font-size: 11px; outline: none; color: #111827; opacity: 1;"
+                                style="width: 100%; min-width: 56px; border: none; background: transparent; text-align: center; font-size: 12px; outline: none; color: #111827; opacity: 1;"
                                 :disabled="!canManage || isSavingReport" />
                             <span v-else-if="taskValueAt(documentRow, 2)?.task_type === 'countable'"
-                                style="display: inline-flex; align-items: center; justify-content: center; width: 100%; min-height: 20px; font-size: 11px; font-weight: 600;">
+                                style="display: inline-flex; align-items: center; justify-content: center; width: 100%; min-height: 20px; font-size: 12px; font-weight: 600;">
                                 {{ formatNumericValue(taskValueAt(documentRow, 2)?.cell.numeric_value) }}
                             </span>
                             <button v-else-if="editable" type="button"
-                                style="width: 100%; min-height: 20px; border: none; background: transparent; font-size: 14px; font-weight: 700; line-height: 1; color: #111827; opacity: 1;"
+                                style="width: 100%; min-height: 20px; border: none; background: transparent; font-size: 15px; font-weight: 700; line-height: 1; color: #111827; opacity: 1;"
                                 :disabled="!canManage || isSavingReport"
                                 @click="toggleMarkValue(taskValueAt(documentRow, 2).cell)">
                                 {{ taskValueAt(documentRow, 2)?.cell.mark_value === 'check' ? '✓' : '-' }}
                             </button>
                             <span v-else
-                                style="display: inline-flex; align-items: center; justify-content: center; width: 100%; min-height: 20px; font-size: 11px; font-weight: 600;">{{
+                                style="display: inline-flex; align-items: center; justify-content: center; width: 100%; min-height: 20px; font-size: 12px; font-weight: 600;">{{
                                 taskValueAt(documentRow, 2)?.cell.mark_value === 'check' ? '✓' : '-' }}</span>
                         </td>
 
                         <td style="text-align: center;">
                             <input v-if="taskValueAt(documentRow, 3)?.task_type === 'countable' && editable"
                                 v-model.number="taskValueAt(documentRow, 3).cell.numeric_value" v-keyfilter.int
-                                style="width: 100%; min-width: 56px; border: none; background: transparent; text-align: center; font-size: 11px; outline: none; color: #111827; opacity: 1;"
+                                style="width: 100%; min-width: 56px; border: none; background: transparent; text-align: center; font-size: 12px; outline: none; color: #111827; opacity: 1;"
                                 :disabled="!canManage || isSavingReport" />
                             <span v-else-if="taskValueAt(documentRow, 3)?.task_type === 'countable'"
-                                style="display: inline-flex; align-items: center; justify-content: center; width: 100%; min-height: 20px; font-size: 11px; font-weight: 600;">
+                                style="display: inline-flex; align-items: center; justify-content: center; width: 100%; min-height: 20px; font-size: 12px; font-weight: 600;">
                                 {{ formatNumericValue(taskValueAt(documentRow, 3)?.cell.numeric_value) }}
                             </span>
                             <button v-else-if="editable" type="button"
-                                style="width: 100%; min-height: 20px; border: none; background: transparent; font-size: 14px; font-weight: 700; line-height: 1; color: #111827; opacity: 1;"
+                                style="width: 100%; min-height: 20px; border: none; background: transparent; font-size: 15px; font-weight: 700; line-height: 1; color: #111827; opacity: 1;"
                                 :disabled="!canManage || isSavingReport"
                                 @click="toggleMarkValue(taskValueAt(documentRow, 3).cell)">
                                 {{ taskValueAt(documentRow, 3)?.cell.mark_value === 'check' ? '✓' : '-' }}
                             </button>
                             <span v-else
-                                style="display: inline-flex; align-items: center; justify-content: center; width: 100%; min-height: 20px; font-size: 11px; font-weight: 600;">{{
+                                style="display: inline-flex; align-items: center; justify-content: center; width: 100%; min-height: 20px; font-size: 12px; font-weight: 600;">{{
                                 taskValueAt(documentRow, 3)?.cell.mark_value === 'check' ? '✓' : '-' }}</span>
                         </td>
 
                         <td style="text-align: center;">
                             <input v-if="taskValueAt(documentRow, 4)?.task_type === 'countable' && editable"
                                 v-model.number="taskValueAt(documentRow, 4).cell.numeric_value" v-keyfilter.int
-                                style="width: 100%; min-width: 56px; border: none; background: transparent; text-align: center; font-size: 11px; outline: none; color: #111827; opacity: 1;"
+                                style="width: 100%; min-width: 56px; border: none; background: transparent; text-align: center; font-size: 12px; outline: none; color: #111827; opacity: 1;"
                                 :disabled="!canManage || isSavingReport" />
                             <span v-else-if="taskValueAt(documentRow, 4)?.task_type === 'countable'"
-                                style="display: inline-flex; align-items: center; justify-content: center; width: 100%; min-height: 20px; font-size: 11px; font-weight: 600;">
+                                style="display: inline-flex; align-items: center; justify-content: center; width: 100%; min-height: 20px; font-size: 12px; font-weight: 600;">
                                 {{ formatNumericValue(taskValueAt(documentRow, 4)?.cell.numeric_value) }}
                             </span>
                             <button v-else-if="editable" type="button"
-                                style="width: 100%; min-height: 20px; border: none; background: transparent; font-size: 14px; font-weight: 700; line-height: 1; color: #111827; opacity: 1;"
+                                style="width: 100%; min-height: 20px; border: none; background: transparent; font-size: 15px; font-weight: 700; line-height: 1; color: #111827; opacity: 1;"
                                 :disabled="!canManage || isSavingReport"
                                 @click="toggleMarkValue(taskValueAt(documentRow, 4).cell)">
                                 {{ taskValueAt(documentRow, 4)?.cell.mark_value === 'check' ? '✓' : '-' }}
                             </button>
                             <span v-else
-                                style="display: inline-flex; align-items: center; justify-content: center; width: 100%; min-height: 20px; font-size: 11px; font-weight: 600;">{{
+                                style="display: inline-flex; align-items: center; justify-content: center; width: 100%; min-height: 20px; font-size: 12px; font-weight: 600;">{{
                                 taskValueAt(documentRow, 4)?.cell.mark_value === 'check' ? '✓' : '-' }}</span>
                         </td>
 
                         <td style="text-align: center;">
                             <input v-if="taskValueAt(documentRow, 5)?.task_type === 'countable' && editable"
                                 v-model.number="taskValueAt(documentRow, 5).cell.numeric_value" v-keyfilter.int
-                                style="width: 100%; min-width: 56px; border: none; background: transparent; text-align: center; font-size: 11px; outline: none; color: #111827; opacity: 1;"
+                                style="width: 100%; min-width: 56px; border: none; background: transparent; text-align: center; font-size: 12px; outline: none; color: #111827; opacity: 1;"
                                 :disabled="!canManage || isSavingReport" />
                             <span v-else-if="taskValueAt(documentRow, 5)?.task_type === 'countable'"
-                                style="display: inline-flex; align-items: center; justify-content: center; width: 100%; min-height: 20px; font-size: 11px; font-weight: 600;">
+                                style="display: inline-flex; align-items: center; justify-content: center; width: 100%; min-height: 20px; font-size: 12px; font-weight: 600;">
                                 {{ formatNumericValue(taskValueAt(documentRow, 5)?.cell.numeric_value) }}
                             </span>
                             <button v-else-if="editable" type="button"
-                                style="width: 100%; min-height: 20px; border: none; background: transparent; font-size: 14px; font-weight: 700; line-height: 1; color: #111827; opacity: 1;"
+                                style="width: 100%; min-height: 20px; border: none; background: transparent; font-size: 15px; font-weight: 700; line-height: 1; color: #111827; opacity: 1;"
                                 :disabled="!canManage || isSavingReport"
                                 @click="toggleMarkValue(taskValueAt(documentRow, 5).cell)">
                                 {{ taskValueAt(documentRow, 5)?.cell.mark_value === 'check' ? '✓' : '-' }}
                             </button>
                             <span v-else
-                                style="display: inline-flex; align-items: center; justify-content: center; width: 100%; min-height: 20px; font-size: 11px; font-weight: 600;">{{
+                                style="display: inline-flex; align-items: center; justify-content: center; width: 100%; min-height: 20px; font-size: 12px; font-weight: 600;">{{
                                 taskValueAt(documentRow, 5)?.cell.mark_value === 'check' ? '✓' : '-' }}</span>
                         </td>
 
