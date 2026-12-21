@@ -1,6 +1,7 @@
 <script setup>
-import { ref, computed, onMounted } from 'vue';
+import { ref, reactive, computed, onMounted } from 'vue';
 import { Head, usePage } from '@inertiajs/vue3';
+import { useActionButton } from '@/Composables/useActionButton';
 import ContextMenu from 'primevue/contextmenu';
 import { useToast } from 'primevue/usetoast';
 import axios from 'axios';
@@ -18,7 +19,10 @@ const page = usePage();
 
 const responsibilityCenters = ref([]);
 const loading = ref(false);
-const deleting = ref(false);
+// Parent-owned morph state for the delete button inside DeleteConfirmModal
+// (the request lives here, so the state lives here too). Wrapped in
+// reactive() so template prop bindings unwrap the composable's refs.
+const deleteAction = reactive(useActionButton({ idleLabel: 'Delete', processingLabel: 'Deleting...', successLabel: 'Deleted' }));
 const contextMenuRef = ref(null);
 const contextMenuItems = ref([]);
 const contextMenuParticular = ref(null);
@@ -86,8 +90,8 @@ const openRCContextMenu = (event, rc) => {
 
     if (canManageResponsibilityCenters.value) {
         items.push(
-            { label: 'Add Particular', icon: 'pi pi-plus', command: () => openParticularsModal(rc) },
-            { label: 'Edit Responsibility Center', icon: 'pi pi-pencil', command: () => openRCModal(rc) },
+            { label: 'Add Particular', iconName: 'Plus', command: () => openParticularsModal(rc) },
+            { label: 'Edit Responsibility Center', iconName: 'Pencil', command: () => openRCModal(rc) },
         );
     }
 
@@ -98,7 +102,7 @@ const openRCContextMenu = (event, rc) => {
 
         items.push({
             label: 'Delete Responsibility Center',
-            icon: 'pi pi-trash',
+            iconName: 'Trash2',
             class: 'text-red-500',
             command: () => deleteRC(rc),
         });
@@ -112,16 +116,16 @@ const openRCContextMenu = (event, rc) => {
     showContextMenu(event);
 };
 
-const openParticularContextMenu = (event, rc) => {
-    const particular = event.data;
+// Kebab-menu model builders (shared with the right-click menus where the
+// action set matches; see openRCKebabMenu below for why the RC kebab has
+// its own builder). Labels here are the short row-action labels.
+const buildParticularMenuItems = (rc, particular, editLabel = 'Edit', deleteLabel = 'Delete') => {
     const items = [];
-
-    contextMenuParticular.value = particular;
 
     if (canManageResponsibilityCenters.value) {
         items.push({
-            label: 'Edit Particular',
-            icon: 'pi pi-pencil',
+            label: editLabel,
+            iconName: 'Pencil',
             command: () => openParticularsModal(rc, particular),
         });
     }
@@ -132,12 +136,75 @@ const openParticularContextMenu = (event, rc) => {
         }
 
         items.push({
-            label: 'Delete Particular',
-            icon: 'pi pi-trash',
+            label: deleteLabel,
+            iconName: 'Trash2',
             class: 'text-red-500',
             command: () => confirmDeleteParticular(rc.id, particular),
         });
     }
+
+    return items;
+};
+
+const buildRCKebabMenuItems = (rc) => {
+    const items = [];
+
+    if (canManageResponsibilityCenters.value) {
+        items.push({
+            label: 'Edit RC',
+            iconName: 'Pencil',
+            command: () => openRCModal(rc),
+        });
+    }
+
+    if (canDeleteResponsibilityCenters.value) {
+        if (items.length > 0) {
+            items.push({ separator: true });
+        }
+
+        items.push({
+            label: 'Delete RC',
+            iconName: 'Trash2',
+            class: 'text-red-500',
+            command: () => deleteRC(rc),
+        });
+    }
+
+    return items;
+};
+
+// Kebab buttons reuse the single shared ContextMenu (contextMenuRef /
+// contextMenuItems) that the right-click menus already use.
+const openRCKebabMenu = (event, rc) => {
+    const items = buildRCKebabMenuItems(rc);
+
+    if (items.length === 0) {
+        return;
+    }
+
+    contextMenuItems.value = items;
+    showContextMenu(event);
+};
+
+const openParticularKebabMenu = (event, rc, particular) => {
+    const items = buildParticularMenuItems(rc, particular);
+
+    if (items.length === 0) {
+        return;
+    }
+
+    contextMenuParticular.value = particular;
+    contextMenuItems.value = items;
+    showContextMenu(event);
+};
+
+const openParticularContextMenu = (event, rc) => {
+    const particular = event.data;
+    // Right-click keeps its original labels verbatim; only the kebab uses
+    // the short 'Edit' / 'Delete' labels.
+    const items = buildParticularMenuItems(rc, particular, 'Edit Particular', 'Delete Particular');
+
+    contextMenuParticular.value = particular;
 
     if (items.length === 0) {
         return;
@@ -149,22 +216,27 @@ const openParticularContextMenu = (event, rc) => {
 };
 
 const handleDeleteConfirm = async () => {
-    deleting.value = true;
+    if (deleteAction.state !== 'idle') return;
     try {
-        if (deleteType.value === 'rc') {
-            await axios.delete(`/api/responsibility-centers/${deleteTargetId.value}`);
-            toast.add({ severity: 'success', summary: 'Success', detail: 'Responsibility Center deleted', life: 3000 });
-        } else {
-            await axios.delete(`/api/responsibility-centers/${deleteTargetRCId.value}/particulars/${deleteTargetId.value}`);
-            toast.add({ severity: 'success', summary: 'Success', detail: 'Particular deleted', life: 3000 });
-        }
+        await deleteAction.run(async () => {
+            try {
+                if (deleteType.value === 'rc') {
+                    await axios.delete(`/api/responsibility-centers/${deleteTargetId.value}`);
+                    toast.add({ severity: 'success', summary: 'Success', detail: 'Responsibility Center deleted', life: 3000 });
+                } else {
+                    await axios.delete(`/api/responsibility-centers/${deleteTargetRCId.value}/particulars/${deleteTargetId.value}`);
+                    toast.add({ severity: 'success', summary: 'Success', detail: 'Particular deleted', life: 3000 });
+                }
+            } catch (err) {
+                toast.add({ severity: 'error', summary: 'Error', detail: err.response?.data?.message ?? 'Failed to delete', life: 5000 });
+                throw err;
+            }
+        });
         await fetchResponsibilityCenters();
         showDeleteModal.value = false;
-    } catch (err) {
-        toast.add({ severity: 'error', summary: 'Error', detail: err.response?.data?.message ?? 'Failed to delete', life: 5000 });
+    } catch {
+        // Error toast already shown; modal still closes, as before.
         showDeleteModal.value = false;
-    } finally {
-        deleting.value = false;
     }
 };
 
@@ -192,7 +264,7 @@ onMounted(fetchResponsibilityCenters);
         <Toolbar class="mb-4 -mt-2 !rounded-4xl !px-8">
             <template #start>
                 <div class="flex items-center gap-3">
-                    <i class="pi pi-building text-blue-500 text-[2rem]"></i>
+                    <AppIcon name="Building" :size="32" class="text-blue-500" />
                     <div>
                         <h1 class="text-2xl font-bold text-gray-700 dark:text-gray-100">Responsibility Centers</h1>
                         <p class="text-sm text-gray-600 dark:text-gray-400">Manage responsibility centers and their
@@ -201,23 +273,23 @@ onMounted(fetchResponsibilityCenters);
                 </div>
             </template>
             <template #end>
-                <Button v-if="canManageResponsibilityCenters" icon="pi pi-plus" severity="success" rounded outlined
-                    @click="openRCModal()" v-tooltip.bottom="`Add Responsibility Center`" />
+                <Button v-if="canManageResponsibilityCenters" severity="success" rounded outlined
+                    @click="openRCModal()" v-tooltip.bottom="`Add Responsibility Center`"><template #icon><AppIcon name="Plus" /></template></Button>
             </template>
         </Toolbar>
 
         <!-- Loading -->
         <div v-if="loading" class="flex items-center justify-center py-24">
-            <i class="pi pi-spin pi-spinner text-3xl text-blue-500"></i>
+            <AppIcon name="LoaderCircle" :size="36" class="animate-spin text-blue-500" />
         </div>
 
         <!-- Empty -->
         <Panel v-else-if="responsibilityCenters.length === 0" class="!rounded-4xl overflow-hidden mt-8">
             <div class="flex flex-col items-center justify-center py-16 text-gray-400">
-                <i class="pi pi-inbox text-5xl mb-4"></i>
+                <AppIcon name="Inbox" :size="48" class="mb-4" />
                 <p class="text-base">No responsibility centers yet</p>
-                <Button v-if="canManageResponsibilityCenters" icon="pi pi-plus" label="Add Responsibility Center"
-                    severity="secondary" outlined rounded class="mt-4" @click="openRCModal()" />
+                <Button v-if="canManageResponsibilityCenters" label="Add Responsibility Center"
+                    severity="secondary" outlined rounded class="mt-4" @click="openRCModal()"><template #icon><AppIcon name="Plus" /></template></Button>
             </div>
         </Panel>
 
@@ -229,7 +301,7 @@ onMounted(fetchResponsibilityCenters);
                 <div class="flex items-center justify-between gap-4 mb-4 p-3 bg-gray-50 dark:bg-[#1e242b] rounded-4xl -mt-2"
                     @contextmenu.prevent="openRCContextMenu($event, rc)">
                     <div class="flex items-center gap-3">
-                        <i class="pi pi-building text-blue-500 text-xl"></i>
+                        <AppIcon name="Building" :size="20" class="text-blue-500" />
                         <div>
                             <h3 class="font-bold text-gray-700 dark:text-gray-100">{{ rc.name }}</h3>
                             <div class="flex gap-3 text-xs text-gray-500 mt-0.5">
@@ -243,12 +315,11 @@ onMounted(fetchResponsibilityCenters);
                         </div>
                     </div>
                     <div class="flex items-center gap-2">
-                        <Button v-if="canManageResponsibilityCenters" icon="pi pi-plus" size="small" severity="success"
-                            rounded text @click="openParticularsModal(rc)" v-tooltip.bottom="`Add Particular`" />
-                        <Button v-if="canManageResponsibilityCenters" icon="pi pi-pencil" severity="secondary" text
-                            rounded size="small" @click="openRCModal(rc)" v-tooltip.bottom="`Edit RC`" />
-                        <Button v-if="canDeleteResponsibilityCenters" icon="pi pi-trash" severity="danger" text rounded
-                            size="small" @click="deleteRC(rc)" v-tooltip.bottom="`Delete RC`" />
+                        <Button v-if="canManageResponsibilityCenters" size="small" severity="success"
+                            rounded text @click="openParticularsModal(rc)" v-tooltip.bottom="`Add Particular`"><template #icon><AppIcon name="Plus" /></template></Button>
+                        <Button v-if="canManageResponsibilityCenters || canDeleteResponsibilityCenters"
+                            severity="secondary" text rounded size="small" @click="(e) => openRCKebabMenu(e, rc)"
+                            v-tooltip.bottom="`Actions`"><template #icon><AppIcon name="EllipsisVertical" /></template></Button>
                     </div>
                 </div>
 
@@ -295,19 +366,16 @@ onMounted(fetchResponsibilityCenters);
                         style="width: 90px">
                         <template #body="{ data }">
                             <div class="flex items-center gap-1 justify-end">
-                                <Button v-if="canManageResponsibilityCenters" icon="pi pi-pencil" severity="secondary"
-                                    text rounded size="small" @click="openParticularsModal(rc, data)"
-                                    v-tooltip.top="`Edit`" />
-                                <Button v-if="canDeleteResponsibilityCenters" icon="pi pi-trash" severity="danger" text
-                                    rounded size="small" @click="confirmDeleteParticular(rc.id, data)"
-                                    v-tooltip.top="`Delete`" />
+                                <Button severity="secondary" text rounded size="small"
+                                    @click="(e) => openParticularKebabMenu(e, rc, data)"
+                                    v-tooltip.top="`Actions`"><template #icon><AppIcon name="EllipsisVertical" /></template></Button>
                             </div>
                         </template>
                     </Column>
                 </DataTable>
 
                 <div v-else class="flex flex-col items-center justify-center py-8 text-gray-400">
-                    <i class="pi pi-inbox text-3xl mb-2"></i>
+                    <AppIcon name="Inbox" :size="36" class="mb-2" />
                     <p class="text-sm">No particulars yet</p>
                 </div>
 
@@ -323,9 +391,18 @@ onMounted(fetchResponsibilityCenters);
 
         <!-- Delete Confirm Modal -->
         <DeleteConfirmModal v-model:show="showDeleteModal" :type="deleteType" :target-name="deleteTargetName"
-            :deleting="deleting" @confirm="handleDeleteConfirm" />
+            :action-label="deleteAction.label" :action-state="deleteAction.state"
+            :action-loading="deleteAction.loading" :action-disabled="deleteAction.disabled"
+            :action-morph-class="deleteAction.morphClass" @confirm="handleDeleteConfirm" />
 
-        <ContextMenu ref="contextMenuRef" :model="contextMenuItems" @hide="contextMenuParticular = null" />
+        <ContextMenu ref="contextMenuRef" :model="contextMenuItems" @hide="contextMenuParticular = null">
+            <template #item="{ item, label, props }">
+                <a v-bind="props.action">
+                    <AppIcon v-if="item.iconName" :name="item.iconName" :size="16" class="mr-2 shrink-0" />
+                    <span v-bind="props.label">{{ label }}</span>
+                </a>
+            </template>
+        </ContextMenu>
     </div>
 </template>
 

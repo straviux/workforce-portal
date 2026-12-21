@@ -7,6 +7,7 @@ use App\Models\DtrReport;
 use App\Models\DtrReportDailyValue;
 use App\Models\Employee;
 use App\Models\Signatory;
+use App\Models\Office;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
@@ -41,6 +42,7 @@ class DtrService
                 'display_name' => $subject->full_name,
                 'employee_no' => $subject->employee_no,
                 'office' => $subject->office,
+                'office_of_assignment' => $subject->office_of_assignment,
                 'designation' => $subject->designation,
                 'secondary_label' => $subject->employee_type,
             ];
@@ -159,7 +161,7 @@ class DtrService
             ]);
         }
 
-        $signatory = $this->resolveSignatory($validated);
+		$signatory = $this->resolveSignatory($validated, $subject);
         $dailyValuesByDate = collect($validated['daily_values'])
             ->keyBy(fn (array $value) => Carbon::parse($value['work_date'])->toDateString());
 
@@ -212,7 +214,7 @@ class DtrService
             ]);
         }
 
-        $signatory = $this->resolveSignatory($validated);
+		$signatory = $this->resolveSignatory($validated, $report->subject);
         $dailyValuesByDate = collect($validated['daily_values'])
             ->keyBy(fn (array $value) => Carbon::parse($value['work_date'])->toDateString());
 
@@ -329,41 +331,24 @@ class DtrService
         return max(0, (int) $value);
     }
 
-    private function resolveSignatory(array $validated): array
+    /**
+     * Client-supplied signatory fields are ignored: the snapshot comes
+     * from the Offices module (the subject office's assigned head, else
+     * its main office's head), falling back to the first Part A office
+     * head. Refuses generation when no Part A office head exists at all,
+     * rather than writing a blank signature block.
+     */
+    private function resolveSignatory(array $validated, ?Model $subject = null): array
     {
-        $officeHead = Signatory::query()
-            ->where('part', 'A')
-            ->findOrFail($validated['office_head_id']);
+        $signatory = Office::resolveSnapshot($subject ? Office::effectiveOffice($subject) : null, 'dtr');
 
-        $availableTitles = collect($officeHead->title ?? [])
-            ->map(fn ($title) => trim((string) $title))
-            ->filter()
-            ->values();
+        if ($signatory === null) {
+            throw ValidationException::withMessages([
+                'office_head_id' => 'No office head signatory is configured. Add one in Settings before generating DTR.',
+            ]);
+        }
 
-        $selectedTitles = array_key_exists('signatory_titles', $validated)
-            ? $availableTitles
-                ->filter(fn ($title) => collect($validated['signatory_titles'] ?? [])->contains($title))
-                ->values()
-            : $availableTitles;
-
-        return [
-            'office_head_signatory_id' => $officeHead->id,
-            'signatory_name' => $officeHead->name,
-            'signatory_office' => $officeHead->office,
-            'signatory_titles' => $selectedTitles->all(),
-            'signatory_name_underline' => array_key_exists('signatory_name_underline', $validated)
-                ? (bool) $validated['signatory_name_underline']
-                : true,
-            'signatory_show_designation' => array_key_exists('signatory_show_designation', $validated)
-                ? (bool) $validated['signatory_show_designation']
-                : true,
-            'signatory_show_office' => array_key_exists('signatory_show_office', $validated)
-                ? (bool) $validated['signatory_show_office']
-                : true,
-            'signatory_info_order' => ($validated['signatory_info_order'] ?? 'designation_first') === 'office_first'
-                ? 'office_first'
-                : 'designation_first',
-        ];
+        return $signatory;
     }
 
     private function expectedWorkDates(string $startDate, string $endDate, Collection $workDays): Collection

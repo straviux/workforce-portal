@@ -12,13 +12,13 @@
                     <span v-if="myCount > 0" class="ml-2">· {{ myCount }} created by you</span>
                 </p>
             </div>
-            <Button icon="pi pi-plus" label="New Transaction" class="rounded" @click="openCreate" />
+            <Button label="New Transaction" class="rounded" @click="openCreate"><template #icon><AppIcon name="Plus" /></template></Button>
         </div>
 
         <!-- Filter Toolbar -->
         <div class="ios-card flex flex-wrap gap-3 p-4 mb-4">
             <IconField class="flex-1 min-w-50">
-                <InputIcon class="pi pi-search" />
+                <InputIcon><AppIcon name="Search" /></InputIcon>
                 <InputText v-model="filters.search" placeholder="Search ID, payee, DV no…" class="w-full"
                     @keyup.enter="fetchTransactions(1)" />
             </IconField>
@@ -30,8 +30,8 @@
                 @keyup.enter="fetchTransactions(1)" />
             <Select v-model="filters.obr_type" :options="obrTypeOptions" optionLabel="label" optionValue="value"
                 placeholder="OBR Type" class="w-44" showClear @change="fetchTransactions(1)" />
-            <Button icon="pi pi-filter-slash" severity="secondary" class="rounded" outlined v-tooltip="'Reset filters'"
-                @click="resetFilters" />
+            <Button severity="secondary" class="rounded" outlined v-tooltip="'Reset filters'"
+                @click="resetFilters"><template #icon><AppIcon name="FilterX" /></template></Button>
         </div>
 
         <!-- DataTable -->
@@ -48,7 +48,7 @@
                 }">
                 <template #empty>
                     <div class="text-center py-12 text-surface-400">
-                        <i class="pi pi-inbox text-4xl block mb-3"></i>
+                        <AppIcon name="Inbox" :size="36" class="block mb-3" />
                         <p class="text-sm">No transactions found.</p>
                     </div>
                 </template>
@@ -116,28 +116,36 @@
 
                 <Column header="" style="width:60px;min-width:60px;" frozen alignFrozen="right">
                     <template #body="{ data }">
-                        <Button icon="pi pi-ellipsis-v" severity="secondary" text rounded size="small"
-                            @click="openMenu($event, data)" />
+                        <Button severity="secondary" text rounded size="small"
+                            @click="openMenu($event, data)"><template #icon><AppIcon name="EllipsisVertical" /></template></Button>
                     </template>
                 </Column>
             </DataTable>
         </div>
 
         <!-- Context Menu -->
-        <ContextMenu ref="contextMenuRef" :model="menuItems" @hide="contextMenuTransaction = null" />
+        <ContextMenu ref="contextMenuRef" :model="menuItems" @hide="contextMenuTransaction = null">
+            <template #item="{ item, label, props }">
+                <a v-bind="props.action">
+                    <AppIcon v-if="item.iconName" :name="item.iconName" :size="16" class="mr-2 shrink-0" />
+                    <span v-bind="props.label">{{ label }}</span>
+                </a>
+            </template>
+        </ContextMenu>
 
         <!-- ── Modals ── -->
         <ViewTransactionModal v-model:show="modals.view" :transaction="selectedTransaction" />
 
         <DeleteConfirmModal v-model:show="modals.delete" :transaction-id="selectedTransaction?.transaction_id"
             :payee-name="selectedTransaction?.payee_name"
-            :date="selectedTransaction ? formatDate(selectedTransaction.created_at) : ''" :is-deleting="isDeleting"
-            @confirm-delete="handleDelete" />
+            :date="selectedTransaction ? formatDate(selectedTransaction.created_at) : ''"
+            :action-state="deleteActionState" @confirm-delete="handleDelete" />
 
-        <RemarksModal v-model:show="modals.remarks" :model-value="selectedTransaction" :is-saving="isSaving"
-            @save="handleSaveRemarks" />
+        <RemarksModal v-model:show="modals.remarks" :model-value="selectedTransaction"
+            :action-state="remarksActionState" @save="handleSaveRemarks" />
 
-        <StatusModal v-model:show="modals.status" :model-value="selectedTransaction" :is-saving="isSaving"
+        <StatusModal v-model:show="modals.status" :model-value="selectedTransaction"
+            :action-state="statusActionState"
             :live-tracking-data="liveObrTrackingData" :is-tracking-loading="liveObrTrackingLoading"
             :tracking-error="liveObrTrackingError" @save="handleSaveStatus" />
 
@@ -150,15 +158,6 @@
 
         <PdfPreviewModal v-model:show="pdfPreview.show" :html-doc="pdfPreview.html" :paper-size="pdfPreview.size"
             :title="pdfPreview.title" />
-
-        <SignatorySnapshotModal v-model:show="modals.officeHeadSelect"
-            :office-heads="pendingPrint.signatories.filter(s => s.part === 'A')" :initial-value="pendingPrint.snapshot"
-            modal-title="Document Signatory" confirm-label="Apply"
-            intro-text="Choose the office head and how the signature block should appear on this document."
-            selection-section-title="Signatory" selection-label="Office Head Signatory" :allow-title-selection="true"
-            :allow-display-options="true"
-            title-selection-hint="Toggle the titles or designations that should appear in the signature block."
-            preview-empty-text="Only the signatory name will appear on this document." @apply="onOfficeHeadSelected" />
 
     </WorkforceLayout>
 </template>
@@ -181,6 +180,9 @@ import StatusModal from './Modal/StatusModal.vue';
 import TrackingHistoryModal from './Modal/TrackingHistoryModal.vue';
 
 import { renderVueTemplate, usePdfPrint } from '@/composables/usePdfPrint';
+import { useActionButton } from '@/Composables/useActionButton';
+import { signatoryConfigurationStatus } from '@/Composables/signatorySnapshot';
+import { fetchOffices, normalizeTitleEntries, titleTexts } from '@/Composables/officeSignatory';
 import ObrTemplate from './Pdf/ObrTemplate.vue';
 import CwaTemplate from './Pdf/CwaTemplate.vue';
 import PayrollTemplate from './Pdf/PayrollTemplate.vue';
@@ -196,8 +198,30 @@ const { printHtml, buildHtmlDoc } = usePdfPrint();
 // ── State ──
 const transactions = ref([]);
 const loading = ref(false);
-const isSaving = ref(false);
-const isDeleting = ref(false);
+// M3 processing morph: the request lives here (parent), so the morph
+// state lives here too and is passed down to the emit-based modals.
+// The modal buttons only emit; they never fake completion.
+const remarksAction = useActionButton({ processingLabel: 'Saving...', successLabel: 'Saved' });
+const statusAction = useActionButton({ processingLabel: 'Updating...', successLabel: 'Updated' });
+const deleteAction = useActionButton({ processingLabel: 'Deleting...', successLabel: 'Deleted' });
+const remarksActionState = computed(() => ({
+    state: remarksAction.state,
+    label: remarksAction.label,
+    disabled: remarksAction.disabled,
+    morphClass: remarksAction.morphClass,
+}));
+const statusActionState = computed(() => ({
+    state: statusAction.state,
+    label: statusAction.label,
+    disabled: statusAction.disabled,
+    morphClass: statusAction.morphClass,
+}));
+const deleteActionState = computed(() => ({
+    state: deleteAction.state,
+    label: deleteAction.label,
+    disabled: deleteAction.disabled,
+    morphClass: deleteAction.morphClass,
+}));
 const trackingHistoryLoading = ref(false);
 const liveObrTrackingLoading = ref(false);
 const selectedTransaction = ref(null);
@@ -233,21 +257,8 @@ const modals = reactive({
     remarks: false,
     status: false,
     tracking: false,
-    officeHeadSelect: false,
 });
 
-const pendingPrint = reactive({
-    type: '',
-    signatories: [],
-    snapshot: {
-        office_head_id: null,
-        signatory_titles: null,
-        signatory_name_underline: false,
-        signatory_show_designation: true,
-        signatory_show_office: true,
-        signatory_info_order: 'designation_first',
-    },
-});
 const pdfPreview = reactive({ show: false, html: '', title: '', size: 'a4' });
 
 
@@ -283,52 +294,52 @@ const menuItems = computed(() => {
     return [
         {
             label: 'View Details',
-            icon: 'pi pi-eye',
+            iconName: 'Eye',
             command: () => { modals.view = true; },
         },
         {
             label: 'Edit',
-            icon: 'pi pi-pencil',
+            iconName: 'Pencil',
             command: () => openEdit(t),
         },
         { separator: true },
         {
             label: 'Update Status / OBR',
-            icon: 'pi pi-tag',
+            iconName: 'Tag',
             command: () => openStatusModal(t),
         },
         {
             label: 'Add Remarks',
-            icon: 'pi pi-comment',
+            iconName: 'MessageSquare',
             command: () => { modals.remarks = true; },
         },
         { separator: true },
         {
             label: 'Print OBR',
-            icon: 'pi pi-print',
+            iconName: 'Printer',
             command: () => printPdf('obr'),
         },
         ...(canPrintCwa ? [{
             label: 'Print CWA',
-            icon: 'pi pi-print',
+            iconName: 'Printer',
             command: () => printPdf('cwa'),
         }] : []),
         ...(canPrintPayroll ? [{
             label: 'Print Payroll',
-            icon: 'pi pi-print',
+            iconName: 'Printer',
             command: () => printPdf('payroll'),
         }] : []),
         { separator: true },
         {
             label: 'Tracking History',
-            icon: 'pi pi-history',
+            iconName: 'History',
             command: () => openTrackingHistory(t),
         },
         ...(isAdmin ? [
             { separator: true },
             {
                 label: 'Delete',
-                icon: 'pi pi-trash',
+                iconName: 'Trash2',
                 class: 'text-red-500',
                 command: () => { modals.delete = true; },
             },
@@ -485,60 +496,71 @@ async function openTrackingHistory(transaction) {
 }
 
 // ── Modal Saves ──
+// Each handler awaits its action.run() BEFORE closing its modal, so
+// the success state is visible first. `completed` stays false if the
+// run was ignored by the double-click guard, so a guarded click can
+// never close the modal without saving. On reject the modal stays
+// open and the existing error toast runs unchanged.
 async function handleSaveRemarks(remarks) {
-    isSaving.value = true;
+    let completed = false;
     try {
-        await axios.patch(`/api/employee-fund-transactions/${selectedTransaction.value.id}/update-status`, {
-            transaction_status: normalizeTransactionStatus(selectedTransaction.value.transaction_status),
-            remarks,
+        await remarksAction.run(async () => {
+            await axios.patch(`/api/employee-fund-transactions/${selectedTransaction.value.id}/update-status`, {
+                transaction_status: normalizeTransactionStatus(selectedTransaction.value.transaction_status),
+                remarks,
+            });
+            toast.add({ severity: 'success', summary: 'Saved', detail: 'Remarks updated.', life: 3000 });
+            await fetchTransactions();
+            completed = true;
         });
-        toast.add({ severity: 'success', summary: 'Saved', detail: 'Remarks updated.', life: 3000 });
-        modals.remarks = false;
-        fetchTransactions();
     } catch {
         toast.add({ severity: 'error', summary: 'Error', detail: 'Failed to save remarks.', life: 3000 });
-    } finally {
-        isSaving.value = false;
+        return;
     }
+    if (completed) modals.remarks = false;
 }
 
 async function handleSaveStatus(data) {
-    isSaving.value = true;
+    let completed = false;
     try {
-        const payload = typeof data === 'object' && data !== null
-            ? {
-                ...data,
-                transaction_status: normalizeTransactionStatus(data.transaction_status),
-            }
-            : {
-                transaction_status: normalizeTransactionStatus(data),
-            };
+        await statusAction.run(async () => {
+            const payload = typeof data === 'object' && data !== null
+                ? {
+                    ...data,
+                    transaction_status: normalizeTransactionStatus(data.transaction_status),
+                }
+                : {
+                    transaction_status: normalizeTransactionStatus(data),
+                };
 
-        await axios.patch(`/api/employee-fund-transactions/${selectedTransaction.value.id}/update-status`, {
-            ...payload,
+            await axios.patch(`/api/employee-fund-transactions/${selectedTransaction.value.id}/update-status`, {
+                ...payload,
+            });
+            toast.add({ severity: 'success', summary: 'Updated', detail: 'Tracking updated.', life: 3000 });
+            await fetchTransactions();
+            completed = true;
         });
-        toast.add({ severity: 'success', summary: 'Updated', detail: 'Tracking updated.', life: 3000 });
-        modals.status = false;
-        fetchTransactions();
     } catch {
         toast.add({ severity: 'error', summary: 'Error', detail: 'Failed to update tracking.', life: 3000 });
-    } finally {
-        isSaving.value = false;
+        return;
     }
+    if (completed) modals.status = false;
 }
 
 async function handleDelete() {
-    isDeleting.value = true;
+    let completed = false;
     try {
-        await axios.delete(`/api/employee-fund-transactions/${selectedTransaction.value.id}`);
-        toast.add({ severity: 'success', summary: 'Deleted', detail: 'Transaction deleted.', life: 3000 });
-        modals.delete = false;
-        fetchTransactions(1);
+        await deleteAction.run(async () => {
+            await axios.delete(`/api/employee-fund-transactions/${selectedTransaction.value.id}`);
+            toast.add({ severity: 'success', summary: 'Deleted', detail: 'Transaction deleted.', life: 3000 });
+            await fetchTransactions(1);
+            completed = true;
+        });
     } catch {
         toast.add({ severity: 'error', summary: 'Error', detail: 'Failed to delete transaction.', life: 3000 });
-    } finally {
-        isDeleting.value = false;
+        return;
     }
+    if (completed) modals.delete = false;
 }
 
 
@@ -579,20 +601,66 @@ async function printPdf(type) {
         return;
     }
 
+    // Completeness gate: CWA and Payroll print live B/C/D signatories, so
+    // a missing part used to render as a silent blank line. Refuse before
+    // rendering instead, with the parts that still need configuring. (OBR
+    // carries no signatory block and is not gated.) A failed fetch is also
+    // a refusal: with unknown configuration, printing could silently
+    // produce an incomplete document.
     let signatories = [];
+    let configuration = null;
+    let signatoriesLoaded = false;
+    let offices = [];
+    let officesLoaded = false;
     try {
         const res = await axios.get('/api/signatories');
         signatories = res.data.data ?? [];
-    } catch { /* non-critical — fall back to empty */ }
+        configuration = res.data.configuration ?? signatoryConfigurationStatus(signatories);
+        signatoriesLoaded = true;
+    } catch {
+        signatoriesLoaded = false;
+    }
+    try {
+        offices = await fetchOffices();
+        officesLoaded = true;
+    } catch {
+        officesLoaded = false;
+    }
 
     if (type !== 'obr') {
+        if (!signatoriesLoaded || !configuration?.complete) {
+            const missing = configuration?.missing ?? [];
+            const detail = !signatoriesLoaded
+                ? 'Could not load the signatory configuration. Please try again.'
+                : `The following still need to be configured in Settings > Signatories: ${missing.map((part) => `Part ${part}`).join(', ')}.`;
+            toast.add({ severity: 'error', summary: 'Cannot print', detail, life: 5000 });
+            return;
+        }
+    }
+
+    // Central Part A block (no picker): the voucher office's head from
+    // the Offices module, else the first Part A head. A failed offices
+    // fetch is a refusal, like a failed signatories fetch above. The
+    // underline flag is left unset so each template keeps its own
+    // default (CWA underlines, Payroll does not).
+    if (type !== 'obr') {
+        if (!officesLoaded) {
+            toast.add({ severity: 'error', summary: 'Cannot print', detail: 'Could not load the offices. Please try again.', life: 5000 });
+            return;
+        }
+
         const partA = signatories.filter((s) => s.part === 'A');
         if (partA.length > 0) {
-            const previousPrintType = pendingPrint.type;
-            pendingPrint.type = type;
-            pendingPrint.signatories = signatories;
-            pendingPrint.snapshot = createPendingPrintSnapshot(partA, type, previousPrintType === type);
-            modals.officeHeadSelect = true;
+            const centralPartA = buildCentralOfficePartA(partA, voucher.office, offices, type);
+            if (!centralPartA) {
+                toast.add({ severity: 'error', summary: 'Cannot print', detail: 'No office head is available for this voucher.', life: 5000 });
+                return;
+            }
+
+            renderAndShow(type, voucher, [
+                ...signatories.filter((s) => s.part !== 'A'),
+                centralPartA,
+            ]);
             return;
         }
     }
@@ -600,61 +668,55 @@ async function printPdf(type) {
     renderAndShow(type, voucher, signatories);
 }
 
-function onOfficeHeadSelected(snapshot) {
-    const voucher = selectedTransaction.value;
-    const chosen = snapshot?.office_head;
-    if (!voucher || !chosen) return;
 
-    pendingPrint.snapshot = {
-        office_head_id: snapshot.office_head_id,
-        signatory_titles: [...(snapshot.signatory_titles ?? [])],
-        signatory_name_underline: snapshot.signatory_name_underline === true,
-        signatory_show_designation: snapshot.signatory_show_designation !== false,
-        signatory_show_office: snapshot.signatory_show_office !== false,
-        signatory_info_order: snapshot.signatory_info_order === 'office_first' ? 'office_first' : 'designation_first',
+
+
+function buildCentralOfficePartA(partAOfficeHeads, voucherOffice = null, offices = [], docType = null) {
+    const partA = Array.isArray(partAOfficeHeads) ? partAOfficeHeads : [];
+
+    // The voucher office's head from the Offices module (the
+    // assignment's own head, else its main office's head), else the
+    // first office head, all of its titles, and no forced underline
+    // flag, so CWA keeps underlining and Payroll keeps not underlining
+    // (their template-level defaults).
+    const wanted = String(voucherOffice ?? '').trim().toLowerCase();
+    let officeHead = null;
+    if (wanted) {
+        for (const main of offices ?? []) {
+            if (String(main?.name ?? '').trim().toLowerCase() === wanted) {
+                officeHead = partA.find((entry) => entry.id === main.office_head_signatory_id) ?? null;
+                break;
+            }
+            const child = (main?.children ?? []).find((item) => String(item?.name ?? '').trim().toLowerCase() === wanted);
+            if (child) {
+                officeHead = partA.find((entry) => entry.id === child.office_head_signatory_id)
+                    ?? partA.find((entry) => entry.id === main.office_head_signatory_id)
+                    ?? null;
+                break;
+            }
+        }
+    }
+
+    const chosen = officeHead ?? partA[0] ?? null;
+    if (!chosen) return null;
+
+    const snapshot = {
+        office_head: chosen,
+        signatory_titles: titleTexts(normalizeTitleEntries(chosen.title ?? chosen.titles), docType),
+        signatory_show_designation: true,
+        signatory_show_office: true,
+        signatory_info_order: 'designation_first',
     };
-
     const partADetailLines = buildPrintSignatoryDetailLines(snapshot);
-    const signatories = [
-        ...pendingPrint.signatories.filter((s) => s.part !== 'A'),
-        {
-            ...chosen,
-            part: 'A',
-            name_underline: snapshot.signatory_name_underline === true,
-            title: partADetailLines,
-            titles: partADetailLines,
-            office: '',
-        },
-    ];
-    renderAndShow(pendingPrint.type, voucher, signatories);
-}
-
-function createPendingPrintSnapshot(partAOfficeHeads, printType, preservePreviousSettings = false) {
-    const officeHeads = Array.isArray(partAOfficeHeads) ? partAOfficeHeads : [];
-    const fallbackOfficeHead = officeHeads[0] ?? null;
-    const hasPreviousOfficeHead = officeHeads.some((officeHead) => officeHead.id === pendingPrint.snapshot.office_head_id);
-    const selectedOfficeHead = hasPreviousOfficeHead
-        ? officeHeads.find((officeHead) => officeHead.id === pendingPrint.snapshot.office_head_id)
-        : fallbackOfficeHead;
 
     return {
-        office_head_id: selectedOfficeHead?.id ?? null,
-        signatory_titles: normalizeSignatoryTitles(
-            hasPreviousOfficeHead ? pendingPrint.snapshot.signatory_titles : selectedOfficeHead?.title ?? selectedOfficeHead?.titles,
-        ),
-        signatory_name_underline: preservePreviousSettings
-            ? pendingPrint.snapshot.signatory_name_underline === true
-            : defaultPrintSignatoryUnderline(printType),
-        signatory_show_designation: pendingPrint.snapshot.signatory_show_designation !== false,
-        signatory_show_office: pendingPrint.snapshot.signatory_show_office !== false,
-        signatory_info_order: pendingPrint.snapshot.signatory_info_order === 'office_first' ? 'office_first' : 'designation_first',
+        ...chosen,
+        part: 'A',
+        title: partADetailLines,
+        titles: partADetailLines,
+        office: '',
     };
 }
-
-function defaultPrintSignatoryUnderline(printType) {
-    return printType === 'cwa';
-}
-
 function buildPrintSignatoryDetailLines(snapshot) {
     const officeHead = snapshot?.office_head;
 
@@ -678,7 +740,7 @@ function buildPrintSignatoryDetailLines(snapshot) {
 
 function normalizeSignatoryTitles(titles) {
     const titleList = Array.isArray(titles)
-        ? titles
+        ? titles.map((title) => (typeof title === 'object' && title !== null ? normalizeText(title.text) : normalizeText(title)))
         : normalizeText(titles)
             ? [normalizeText(titles)]
             : [];

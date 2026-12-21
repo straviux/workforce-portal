@@ -6,11 +6,12 @@
 
                 <div class="ios-nav-bar" @pointerdown="onDragStart">
                     <button class="ios-nav-btn ios-nav-cancel" @click="emit('update:show', false)">
-                        <i class="pi pi-times"></i>
+                        <AppIcon name="X" />
                     </button>
                     <span class="ios-nav-title">{{ mode === 'create' ? 'New Employee' : 'Edit Employee' }}</span>
-                    <button class="ios-nav-btn ios-nav-action" :disabled="saving" @click="submit">
-                        {{ saving ? 'Saving…' : 'Save' }}
+                    <button class="ios-nav-btn ios-nav-action" :disabled="saveAction.disabled"
+                        :class="saveAction.morphClass" @click="submit">
+                        {{ saveAction.label }}
                     </button>
                 </div>
 
@@ -24,7 +25,7 @@
                                 <div v-for="opt in typeOptions" :key="opt.value"
                                     class="flex-1 flex items-center gap-2 px-4 py-3 cursor-pointer border-r border-surface-200 dark:border-surface-700 last:border-r-0"
                                     @click="form.employee_type = opt.value">
-                                    <i v-if="form.employee_type === opt.value" class="pi pi-check text-xs"></i>
+                                    <AppIcon v-if="form.employee_type === opt.value" name="Check" :size="12" />
                                     <span class="text-sm"
                                         :class="form.employee_type === opt.value ? 'text-gray-600 font-medium' : ''">{{
                                             opt.label }}</span>
@@ -105,6 +106,13 @@
                                         size="small" />
                                 </div>
                             </div>
+                            <div class="ios-form-group">
+                                <label class="ios-label">Office of Assignment <span
+                                        class="text-surface-400 font-normal">(optional)</span></label>
+                                <InputText v-model="form.office_of_assignment"
+                                    placeholder="Assigned office, if different from Office" class="w-full"
+                                    size="small" />
+                            </div>
                             <div class="grid grid-cols-3 gap-3">
                                 <div class="ios-form-group">
                                     <label class="ios-label">Contract Ref. No.</label>
@@ -168,6 +176,13 @@
                                         class="w-full" placeholder="0.00" inputClass="w-full" size="small" />
                                 </div>
                             </div>
+                            <div class="ios-form-group mt-3">
+                                <label class="ios-label">Office of Assignment <span
+                                        class="text-surface-400 font-normal">(optional)</span></label>
+                                <InputText v-model="form.office_of_assignment"
+                                    placeholder="Assigned office, if different from Office" class="w-full"
+                                    size="small" />
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -180,6 +195,7 @@
 import { ref, reactive, watch, computed } from 'vue';
 import { useToast } from 'primevue/usetoast';
 import axios from 'axios';
+import { useActionButton } from '@/Composables/useActionButton';
 
 const props = defineProps({
     show: Boolean,
@@ -190,7 +206,13 @@ const props = defineProps({
 const emit = defineEmits(['update:show', 'saved']);
 
 const toast = useToast();
-const saving = ref(false);
+// NOTE: wrapped in reactive() — the composable returns an object of refs,
+// and template prop bindings (e.g. :class="saveAction.morphClass") do NOT
+// unwrap nested refs in script-setup SFCs (verified: raw use renders
+// class="dep __v_isRef"). reactive() unwraps them on access; run() still
+// works because it closes over the composable's own refs. In script,
+// read saveAction.state as a plain string, never .value.
+const saveAction = reactive(useActionButton({ idleLabel: 'Save', processingLabel: 'Saving...', successLabel: 'Saved' }));
 const errors = ref({});
 
 const typeOptions = [
@@ -206,6 +228,7 @@ const defaultForm = () => ({
     name_extension: '',
     address: '',
     office: '',
+    office_of_assignment: '',
     designation: '',
     employee_type: 'contract_of_service',
     contract_ref_no: '',
@@ -232,6 +255,7 @@ watch(() => props.show, (val) => {
                 name_extension: props.employee.name_extension || '',
                 address: props.employee.address || '',
                 office: props.employee.office || '',
+                office_of_assignment: props.employee.office_of_assignment || '',
                 designation: props.employee.designation || '',
                 employee_type: props.employee.employee_type || 'contract_of_service',
                 contract_ref_no: props.employee.contract_ref_no || '',
@@ -250,47 +274,53 @@ watch(() => props.show, (val) => {
 });
 
 async function submit() {
-    saving.value = true;
+    if (saveAction.state !== 'idle') return;
     errors.value = {};
     try {
-        const payload = { ...form };
-        // Clear type-specific fields
-        if (payload.employee_type === 'project_based') {
-            payload.contract_ref_no = null;
-            payload.atm_account_no = null;
-            payload.monthly_compensation = null;
-            payload.deduction_sss = null;
-            payload.deduction_philhealth = null;
-            payload.deduction_hdmf = null;
-        } else {
-            payload.agency = null;
-            payload.amount = null;
-            payload.designation = payload.designation || null;
-        }
+        await saveAction.run(async () => {
+            try {
+                const payload = { ...form };
+                // Clear type-specific fields
+                if (payload.employee_type === 'project_based') {
+                    payload.contract_ref_no = null;
+                    payload.atm_account_no = null;
+                    payload.monthly_compensation = null;
+                    payload.deduction_sss = null;
+                    payload.deduction_philhealth = null;
+                    payload.deduction_hdmf = null;
+                } else {
+                    payload.agency = null;
+                    payload.amount = null;
+                    payload.designation = payload.designation || null;
+                }
 
-        if (props.mode === 'edit') {
-            await axios.put(`/api/employees/${props.employee.id}`, payload);
-        } else {
-            await axios.post('/api/employees', payload);
-        }
+                if (props.mode === 'edit') {
+                    await axios.put(`/api/employees/${props.employee.id}`, payload);
+                } else {
+                    await axios.post('/api/employees', payload);
+                }
 
-        toast.add({
-            severity: 'success',
-            summary: props.mode === 'edit' ? 'Updated' : 'Created',
-            detail: `Employee ${props.mode === 'edit' ? 'updated' : 'created'} successfully.`,
-            life: 3000,
+                toast.add({
+                    severity: 'success',
+                    summary: props.mode === 'edit' ? 'Updated' : 'Created',
+                    detail: `Employee ${props.mode === 'edit' ? 'updated' : 'created'} successfully.`,
+                    life: 3000,
+                });
+            } catch (err) {
+                if (err.response?.status === 422) {
+                    errors.value = err.response.data.errors ?? {};
+                    toast.add({ severity: 'warn', summary: 'Validation Error', detail: 'Please check the form.', life: 3500 });
+                } else {
+                    toast.add({ severity: 'error', summary: 'Error', detail: 'Could not save employee.', life: 3500 });
+                }
+                throw err;
+            }
         });
-        emit('saved');
-    } catch (err) {
-        if (err.response?.status === 422) {
-            errors.value = err.response.data.errors ?? {};
-            toast.add({ severity: 'warn', summary: 'Validation Error', detail: 'Please check the form.', life: 3500 });
-        } else {
-            toast.add({ severity: 'error', summary: 'Error', detail: 'Could not save employee.', life: 3500 });
-        }
-    } finally {
-        saving.value = false;
+    } catch {
+        return;
     }
+    // Only after the full morph cycle (run resolves after success shows).
+    emit('saved');
 }
 
 // ── Drag ─────────────────────────────────────────────────

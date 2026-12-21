@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\DtrController;
 use App\Http\Controllers\Api\EmployeeController;
 use App\Http\Controllers\Api\EmployeeFundTransactionController;
 use App\Http\Controllers\Api\EmployeeUserMatchController;
+use App\Http\Controllers\Api\OfficeController;
 use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\ResponsibilityCenterController;
 use App\Http\Controllers\Api\RoleController;
@@ -165,6 +166,16 @@ Route::middleware(['web', 'auth'])->group(function () {
         ->middleware('check.permission:signatories.manage');
     Route::delete('/signatories/office-heads/{id}', [SignatoryController::class, 'destroyOfficeHead'])
         ->middleware('check.permission:signatories.manage');
+
+    // Offices (main offices with their assignments; assignments live here now, not in Settings)
+    Route::get('/offices', [OfficeController::class, 'index'])
+        ->middleware('check.permission:offices.view');
+    Route::post('/offices', [OfficeController::class, 'store'])
+        ->middleware('check.permission:offices.manage');
+    Route::put('/offices/{office}', [OfficeController::class, 'update'])
+        ->middleware('check.permission:offices.manage');
+    Route::delete('/offices/{office}', [OfficeController::class, 'destroy'])
+        ->middleware('check.permission:offices.delete');
 
     // Users
     Route::get('/users', [UserController::class, 'index'])

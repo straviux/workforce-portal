@@ -9,17 +9,17 @@
                 {{ pagination.filtered_total }} role{{ pagination.filtered_total !== 1 ? 's' : '' }} configured
             </p>
         </div>
-        <Button v-if="canManageRoles" icon="pi pi-plus" label="New Role" class="rounded" @click="openCreate" />
+        <Button v-if="canManageRoles" label="New Role" class="rounded" @click="openCreate"><template #icon><AppIcon name="Plus" /></template></Button>
     </div>
 
     <div class="ios-card flex flex-wrap gap-3 p-4 mb-4">
         <IconField class="flex-1 min-w-60">
-            <InputIcon class="pi pi-search" />
+            <InputIcon><AppIcon name="Search" /></InputIcon>
             <InputText v-model="filters.search" placeholder="Search role or permission" class="w-full" size="small"
                 @keyup.enter="fetchRoles(1)" />
         </IconField>
-        <Button icon="pi pi-filter-slash" severity="secondary" size="small" class="rounded" outlined
-            v-tooltip="'Reset filters'" @click="resetFilters" />
+        <Button severity="secondary" size="small" class="rounded" outlined
+            v-tooltip="'Reset filters'" @click="resetFilters"><template #icon><AppIcon name="FilterX" /></template></Button>
     </div>
 
     <div class="overflow-hidden" style="border-radius:1.5rem;border:1px solid var(--p-datatable-border-color);">
@@ -33,7 +33,7 @@
             }">
             <template #empty>
                 <div class="text-center py-12 text-surface-400">
-                    <i class="pi pi-shield text-4xl block mb-3"></i>
+                    <AppIcon name="Shield" :size="36" class="block mb-3" />
                     <p class="text-sm">No roles found.</p>
                 </div>
             </template>
@@ -74,14 +74,21 @@
 
             <Column v-if="canManageRoles" header="" style="width:60px;min-width:60px;" frozen alignFrozen="right">
                 <template #body="{ data }">
-                    <Button icon="pi pi-ellipsis-v" severity="secondary" text rounded size="small"
-                        @click="(event) => openRowMenu(event, data)" />
+                    <Button severity="secondary" text rounded size="small"
+                        @click="(event) => openRowMenu(event, data)"><template #icon><AppIcon name="EllipsisVertical" /></template></Button>
                 </template>
             </Column>
         </DataTable>
     </div>
 
-    <Menu ref="rowMenuRef" :model="rowMenuItems" popup />
+    <Menu ref="rowMenuRef" :model="rowMenuItems" popup>
+        <template #item="{ item, label, props }">
+            <a v-bind="props.action">
+                <AppIcon v-if="item.iconName" :name="item.iconName" :size="16" class="mr-2 shrink-0" />
+                <span v-bind="props.label">{{ label }}</span>
+            </a>
+        </template>
+    </Menu>
 
     <Dialog v-model:visible="showCreateEdit" modal :header="modalMode === 'create' ? 'New Role' : 'Edit Role'"
         :style="{ width: '46rem' }" :draggable="false">
@@ -123,8 +130,11 @@
         </div>
         <template #footer>
             <Button label="Cancel" severity="secondary" text class="rounded" @click="showCreateEdit = false" />
-            <Button :label="modalMode === 'create' ? 'Create Role' : 'Save Changes'" icon="pi pi-check" class="rounded"
-                :loading="saving" @click="submit" />
+            <Button :label="modalMode === 'create' ? createAction.label : editAction.label" class="rounded"
+                :loading="modalMode === 'create' ? createAction.loading : editAction.loading"
+                :disabled="modalMode === 'create' ? createAction.disabled : editAction.disabled"
+                :class="modalMode === 'create' ? createAction.morphClass : editAction.morphClass"
+                @click="submit"><template #icon><AppIcon name="Check" /></template></Button>
         </template>
     </Dialog>
 
@@ -138,8 +148,9 @@
         </div>
         <template #footer>
             <Button label="Cancel" severity="secondary" text class="rounded" @click="showDelete = false" />
-            <Button label="Delete" icon="pi pi-trash" severity="danger" class="rounded" :loading="deleting"
-                @click="confirmDelete" />
+            <Button :label="deleteAction.label" severity="danger" class="rounded" :loading="deleteAction.loading"
+                :disabled="deleteAction.disabled" :class="deleteAction.morphClass"
+                @click="confirmDelete"><template #icon><AppIcon v-if="deleteAction.state === 'success'" name="Check" /><AppIcon v-else name="Trash2" /></template></Button>
         </template>
     </Dialog>
 </template>
@@ -151,6 +162,7 @@ import axios from 'axios';
 import { useToast } from 'primevue/usetoast';
 import WorkforceLayout from '@/Layouts/WorkforceLayout.vue';
 import InputError from '@/Components/ui/inputs/InputError.vue';
+import { useActionButton } from '@/Composables/useActionButton';
 
 defineOptions({ layout: WorkforceLayout });
 
@@ -160,8 +172,14 @@ const page = usePage();
 const roles = ref([]);
 const permissionOptions = ref([]);
 const loading = ref(false);
-const saving = ref(false);
-const deleting = ref(false);
+// Morph actions, each wrapped in reactive() so template prop bindings
+// unwrap the composable's refs (raw use renders class="dep __v_isRef" in
+// script-setup SFCs). In script, read e.g. createAction.state as a plain
+// string, never .value. Create/edit need separate actions because their
+// idle/processing/success labels differ by mode.
+const createAction = reactive(useActionButton({ idleLabel: 'Create Role', processingLabel: 'Creating...', successLabel: 'Created' }));
+const editAction = reactive(useActionButton({ idleLabel: 'Save Changes', processingLabel: 'Saving...', successLabel: 'Saved' }));
+const deleteAction = reactive(useActionButton({ idleLabel: 'Delete', processingLabel: 'Deleting...', successLabel: 'Deleted' }));
 
 const pagination = reactive({
     filtered_total: 0,
@@ -313,68 +331,80 @@ function openRowMenu(event, role) {
     selectedRole.value = role;
     rowMenuItems.value = role.is_system
         ? [
-            { label: 'Edit permissions', icon: 'pi pi-pencil', command: () => openEdit(role) },
+            { label: 'Edit permissions', iconName: 'Pencil', command: () => openEdit(role) },
             { separator: true },
-            { label: 'System role cannot be renamed or deleted', icon: 'pi pi-lock', disabled: true },
+            { label: 'System role cannot be renamed or deleted', iconName: 'Lock', disabled: true },
         ]
         : [
-            { label: 'Edit', icon: 'pi pi-pencil', command: () => openEdit(role) },
+            { label: 'Edit', iconName: 'Pencil', command: () => openEdit(role) },
             { separator: true },
-            { label: 'Delete', icon: 'pi pi-trash', class: 'text-red-500', command: () => { showDelete.value = true; } },
+            { label: 'Delete', iconName: 'Trash2', class: 'text-red-500', command: () => { showDelete.value = true; } },
         ];
     rowMenuRef.value.toggle(event);
 }
 
 async function submit() {
-    saving.value = true;
+    const action = modalMode.value === 'create' ? createAction : editAction;
+    if (action.state !== 'idle') return;
     formErrors.value = {};
 
     try {
-        const payload = {
-            name: form.name,
-            permissions: form.permissions,
-        };
+        await action.run(async () => {
+            try {
+                const payload = {
+                    name: form.name,
+                    permissions: form.permissions,
+                };
 
-        if (modalMode.value === 'edit') {
-            await axios.put(`/api/roles/${selectedRole.value.id}`, payload);
-        } else {
-            await axios.post('/api/roles', payload);
-        }
+                if (modalMode.value === 'edit') {
+                    await axios.put(`/api/roles/${selectedRole.value.id}`, payload);
+                } else {
+                    await axios.post('/api/roles', payload);
+                }
 
-        toast.add({
-            severity: 'success',
-            summary: modalMode.value === 'edit' ? 'Updated' : 'Created',
-            detail: modalMode.value === 'edit' ? 'Role updated.' : 'Role created.',
-            life: 3000,
+                toast.add({
+                    severity: 'success',
+                    summary: modalMode.value === 'edit' ? 'Updated' : 'Created',
+                    detail: modalMode.value === 'edit' ? 'Role updated.' : 'Role created.',
+                    life: 3000,
+                });
+            } catch (error) {
+                if (error.response?.status === 422) {
+                    formErrors.value = normalizeErrors(error.response.data.errors);
+                    toast.add({ severity: 'warn', summary: 'Validation Error', detail: error.response.data.message || 'Please check the form.', life: 3500 });
+                } else {
+                    toast.add({ severity: 'error', summary: 'Error', detail: error.response?.data?.message || 'Could not save role.', life: 3500 });
+                }
+                throw error;
+            }
         });
-
-        showCreateEdit.value = false;
-        fetchRoles(modalMode.value === 'create' ? 1 : pagination.current_page);
-    } catch (error) {
-        if (error.response?.status === 422) {
-            formErrors.value = normalizeErrors(error.response.data.errors);
-            toast.add({ severity: 'warn', summary: 'Validation Error', detail: error.response.data.message || 'Please check the form.', life: 3500 });
-        } else {
-            toast.add({ severity: 'error', summary: 'Error', detail: error.response?.data?.message || 'Could not save role.', life: 3500 });
-        }
-    } finally {
-        saving.value = false;
+    } catch {
+        return;
     }
+    // Only after the full morph cycle (run resolves after success shows).
+    showCreateEdit.value = false;
+    fetchRoles(modalMode.value === 'create' ? 1 : pagination.current_page);
 }
 
 async function confirmDelete() {
-    deleting.value = true;
+    if (deleteAction.state !== 'idle') return;
 
     try {
-        await axios.delete(`/api/roles/${selectedRole.value.id}`);
-        toast.add({ severity: 'success', summary: 'Deleted', detail: 'Role deleted.', life: 3000 });
-        showDelete.value = false;
-        fetchRoles(1);
-    } catch (error) {
-        toast.add({ severity: 'error', summary: 'Error', detail: error.response?.data?.message || 'Could not delete role.', life: 3500 });
-    } finally {
-        deleting.value = false;
+        await deleteAction.run(async () => {
+            try {
+                await axios.delete(`/api/roles/${selectedRole.value.id}`);
+                toast.add({ severity: 'success', summary: 'Deleted', detail: 'Role deleted.', life: 3000 });
+            } catch (error) {
+                toast.add({ severity: 'error', summary: 'Error', detail: error.response?.data?.message || 'Could not delete role.', life: 3500 });
+                throw error;
+            }
+        });
+    } catch {
+        return;
     }
+    // Only after the full morph cycle (run resolves after success shows).
+    showDelete.value = false;
+    fetchRoles(1);
 }
 
 fetchRoles(1);

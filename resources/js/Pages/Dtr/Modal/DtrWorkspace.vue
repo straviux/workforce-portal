@@ -10,8 +10,8 @@
                 </div>
 
                 <div class="flex flex-wrap items-center justify-end gap-2">
-                    <Button label="Generate DTR" icon="pi pi-file-edit" severity="info" outlined class="rounded"
-                        size="small" :disabled="!canOpenGenerateDialog" @click="openGenerateDialog" />
+                    <Button label="Generate DTR" severity="info" outlined class="rounded"
+                        size="small" :disabled="!canOpenGenerateDialog" @click="openGenerateDialog"><template #icon><AppIcon name="FilePen" /></template></Button>
                 </div>
             </div>
         </div>
@@ -34,18 +34,8 @@
                         </div>
 
                         <div class="flex items-center gap-2 flex-wrap">
-                            <Button label="Preview" icon="pi pi-eye" severity="secondary" text size="small"
-                                :loading="previewingReportId === report.id"
-                                :disabled="loadingEditorReportId === report.id || deletingReportId === report.id"
-                                @click="openSavedReportPreview(report)" />
-                            <Button v-if="canManage" label="Edit" icon="pi pi-pencil" severity="secondary" text
-                                size="small" :loading="loadingEditorReportId === report.id"
-                                :disabled="isSavingReport || isDeletingReport || previewingReportId === report.id || deletingReportId === report.id"
-                                @click="openSavedReportEditor(report)" />
-                            <Button v-if="canManage" label="Delete" icon="pi pi-trash" severity="danger" text
-                                size="small" :loading="deletingReportId === report.id"
-                                :disabled="isSavingReport || isDeletingReport || loadingEditorReportId === report.id || previewingReportId === report.id"
-                                @click="deleteSavedReport(report)" />
+                            <Button severity="secondary" text rounded size="small"
+                                @click="(e) => openRowMenu(e, report)"><template #icon><AppIcon name="EllipsisVertical" /></template></Button>
                             <Tag :value="`${report.day_count} days`" severity="secondary" />
                             <Tag :value="formatCreatedAt(report.created_at)" severity="info" />
                         </div>
@@ -53,11 +43,21 @@
                 </div>
 
                 <div v-else class="text-center py-8 text-surface-400">
-                    <i class="pi pi-calendar-clock text-3xl block mb-3"></i>
+                    <AppIcon name="CalendarClock" :size="36" class="block mb-3" />
                     <p class="text-sm">No DTR records generated yet.</p>
                 </div>
             </div>
         </div>
+
+        <!-- Saved-report row menu -->
+        <ContextMenu ref="rowMenuRef" :model="rowMenuItems">
+            <template #item="{ item, label, props }">
+                <a v-bind="props.action">
+                    <AppIcon v-if="item.iconName" :name="item.iconName" :size="16" class="mr-2 shrink-0" />
+                    <span v-bind="props.label">{{ label }}</span>
+                </a>
+            </template>
+        </ContextMenu>
 
         <Dialog v-model:visible="showGenerateDialog" modal :header="generateDialogTitle" :draggable="false"
             :style="{ width: 'min(auto,96vw)' }">
@@ -76,7 +76,7 @@
                     </p>
                 </div>
 
-                <div v-else class="ios-card p-4 flex items-start justify-between gap-4 flex-wrap">
+                <div v-else class="ios-card p-4">
                     <div class="space-y-1 text-sm">
                         <p class="font-medium text-surface-800 dark:text-surface-100" :style="signatoryNameUnderline
                             ? 'display:inline-block;padding-bottom:2px;border-bottom:1px solid currentColor;'
@@ -90,13 +90,9 @@
                             </p>
                         </template>
                         <p class="text-xs text-surface-400 mt-2">
-                            Configure the office head and which titles or designations appear under Verified and
-                            Approved.
+                            Signatory from the Offices module: the office head, else its main office head, else the first office head.
                         </p>
                     </div>
-
-                    <Button label="Configure Signatory" icon="pi pi-user-edit" class="rounded" size="small"
-                        :disabled="!canManage || isSavingReport" @click="showSignatorySnapshotModal = true" />
                 </div>
 
                 <div class="ios-card p-4 flex items-start justify-between gap-4 flex-wrap">
@@ -159,10 +155,10 @@
                         </div>
 
                         <div class="flex items-center gap-2 flex-wrap">
-                            <Button v-if="canManage" label="Auto-fill (No Late/Undertime/Absent)" icon="pi pi-bolt"
+                            <Button v-if="canManage" label="Auto-fill (No Late/Undertime/Absent)"
                                 severity="success" outlined size="small" class="rounded"
                                 :disabled="!draftDates.length || isSavingReport" v-tooltip.bottom="autoFillTooltip"
-                                @click="autoFillRandomHours" />
+                                @click="autoFillRandomHours"><template #icon><AppIcon name="Zap" /></template></Button>
                             <Tag :value="`${draftDates.length} work day${draftDates.length === 1 ? '' : 's'}`"
                                 severity="secondary" />
                         </div>
@@ -234,9 +230,9 @@
 
                     <div class="flex items-center gap-2 flex-wrap">
                         <Button label="Close" severity="secondary" text @click="closeGenerateDialog" />
-                        <Button :label="isEditingReport ? 'Update DTR' : 'Save DTR'"
-                            :icon="isEditingReport ? 'pi pi-save' : 'pi pi-check'" class="rounded" size="small"
-                            :loading="isSavingReport" :disabled="!canRunGenerateAction" @click="emitSaveReport" />
+                        <Button :label="generateAction.label" class="rounded" size="small"
+                            :loading="generateAction.loading" :disabled="!canRunGenerateAction || generateAction.disabled"
+                            :class="generateAction.morphClass" @click="emitSaveReport"><template #icon><AppIcon v-if="generateAction.state === 'success'" name="Check" /><AppIcon v-else :name="isEditingReport ? 'Save' : 'Check'" /></template></Button>
                     </div>
                 </div>
             </template>
@@ -245,12 +241,6 @@
         <PdfPreviewModal v-model:show="pdfPreview.show" :html-doc="pdfPreview.html" :paper-size="pdfPreview.size"
             :title="pdfPreview.title" />
 
-        <SignatorySnapshotModal v-model:show="showSignatorySnapshotModal" :office-heads="officeHeads"
-            :initial-value="dtrSignatorySnapshotForm" modal-title="DTR Signatory" :allow-title-selection="true"
-            :allow-display-options="true"
-            title-selection-hint="Toggle the titles or designations that should appear under Verified and Approved."
-            preview-empty-text="Only the signatory name will appear under Verified and Approved."
-            @apply="applyDtrSignatorySnapshot" />
     </div>
 </template>
 
@@ -258,11 +248,13 @@
 import axios from 'axios';
 import dayjs from 'dayjs';
 import { usePage } from '@inertiajs/vue3';
-import { computed, reactive, ref, watch } from 'vue';
+import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { useToast } from 'primevue/usetoast';
+import ContextMenu from 'primevue/contextmenu';
 import { renderVueTemplate, usePdfPrint } from '@/composables/usePdfPrint';
 import PdfPreviewModal from '@/Pages/EmployeeFundTransactions/Modal/PdfPreviewModal.vue';
 import DtrReportTemplate from '@/Pages/Dtr/Pdf/DtrReportTemplate.vue';
+import { fetchOffices, resolveOfficeDisplay, defaultDisplayLines } from '@/Composables/officeSignatory';
 import dtrReportTemplateCss from '@/Pages/Dtr/Pdf/dtr-report-template.css?raw';
 
 const props = defineProps({
@@ -274,6 +266,18 @@ const props = defineProps({
     canManage: { type: Boolean, default: false },
     isSavingReport: { type: Boolean, default: false },
     isDeletingReport: { type: Boolean, default: false },
+    // Parent-owned useActionButton snapshots (plain state objects, see the
+    // parent modal): the create path's action and the update path's action.
+    // The workspace picks between them by editing state; the parent owns
+    // the request, so the morph lives there, not here.
+    saveAction: {
+        type: Object,
+        default: () => ({ state: 'idle', label: 'Save DTR', loading: false, disabled: false, morphClass: '' }),
+    },
+    updateAction: {
+        type: Object,
+        default: () => ({ state: 'idle', label: 'Update DTR', loading: false, disabled: false, morphClass: '' }),
+    },
 });
 
 const emit = defineEmits(['save-report', 'update-report', 'delete-report']);
@@ -313,18 +317,79 @@ const RANDOM_TIME_RANGES = {
 };
 
 const showGenerateDialog = ref(false);
-const showSignatorySnapshotModal = ref(false);
 const previewingReportId = ref(null);
 const loadingEditorReportId = ref(null);
 const deletingReportId = ref(null);
+
+// ── Saved-report row menu ─────────────────────────────────
+const rowMenuRef = ref(null);
+const rowMenuItems = ref([]);
+
+function setRowMenuItems(report) {
+    const items = [
+        {
+            label: 'Preview',
+            iconName: 'Eye',
+            disabled: previewingReportId.value === report.id
+                || loadingEditorReportId.value === report.id
+                || deletingReportId.value === report.id,
+            command: () => openSavedReportPreview(report),
+        },
+    ];
+
+    if (props.canManage) {
+        items.push(
+            {
+                label: 'Edit',
+                iconName: 'Pencil',
+                disabled: props.isSavingReport || props.isDeletingReport
+                    || previewingReportId.value === report.id
+                    || deletingReportId.value === report.id
+                    || loadingEditorReportId.value === report.id,
+                command: () => openSavedReportEditor(report),
+            },
+            {
+                label: 'Delete',
+                iconName: 'Trash2',
+                class: 'text-red-500',
+                disabled: props.isSavingReport || props.isDeletingReport
+                    || loadingEditorReportId.value === report.id
+                    || previewingReportId.value === report.id
+                    || deletingReportId.value === report.id,
+                command: () => deleteSavedReport(report),
+            },
+        );
+    }
+
+    rowMenuItems.value = items;
+}
+
+function openRowMenu(mouseEvent, report) {
+    setRowMenuItems(report);
+
+    if (typeof rowMenuRef.value?.show === 'function') {
+        rowMenuRef.value.show(mouseEvent);
+        return;
+    }
+
+    rowMenuRef.value?.toggle(mouseEvent);
+}
 const draftValues = ref([]);
 const editingReportId = ref(null);
-const selectedOfficeHeadId = ref(null);
-const selectedOfficeHeadTitles = ref([]);
-const signatoryNameUnderline = ref(true);
-const signatoryShowDesignation = ref(true);
-const signatoryShowOffice = ref(true);
-const signatoryInfoOrder = ref('designation_first');
+// Central offices from the Offices module (fetched when the workspace
+// opens and whenever the generate dialog opens). The backend resolves
+// the saved report's signature block from the Offices module, so the
+// workspace never sends signatory fields of its own.
+const centralOffices = ref([]);
+const centralSignatoryDisplay = computed(() => resolveOfficeDisplay(officeHeads.value, centralOffices.value, props.subject?.office_of_assignment || props.subject?.office || null, 'dtr'));
+
+async function loadCentralOffices() {
+    try {
+        centralOffices.value = await fetchOffices();
+    } catch {
+        centralOffices.value = [];
+    }
+}
 const isHydratingReport = ref(false);
 const pdfPreview = reactive({
     show: false,
@@ -340,8 +405,11 @@ const generation = reactive({
 
 const canOpenGenerateDialog = computed(() => Boolean(props.subject) && props.canManage);
 const isEditingReport = computed(() => editingReportId.value !== null);
+// Morph button state for the Generate dialog footer: the update action
+// while editing a saved report, the create action otherwise.
+const generateAction = computed(() => isEditingReport.value ? props.updateAction : props.saveAction);
 const officeHeads = computed(() => props.officeHeads ?? []);
-const selectedOfficeHead = computed(() => officeHeads.value.find((officeHead) => officeHead.id === selectedOfficeHeadId.value) ?? null);
+const selectedOfficeHead = computed(() => centralSignatoryDisplay.value?.head ?? null);
 const draftDates = computed(() => draftValues.value.map((row) => row.work_date));
 const hasValidScheduleSelection = computed(() => Boolean(selectedOfficeHead.value)
     && generation.work_days.length > 0
@@ -359,7 +427,7 @@ const generateDialogHint = computed(() => {
     }
 
     if (!selectedOfficeHead.value) {
-        return 'Select the signatory that will appear under Verified and Approved.';
+        return 'No signatory is available for this report.';
     }
 
     if (!hasValidScheduleSelection.value) {
@@ -396,7 +464,7 @@ const preparedByTitle = computed(() => formatUpperText(props.subject?.designatio
 const reviewerName = computed(() => formatPlainText(selectedOfficeHead.value?.name || page.props.auth?.user?.name) || '______________________________');
 const reviewerTitles = computed(() => {
     if (selectedOfficeHead.value) {
-        return formatPlainList(selectedOfficeHeadTitles.value);
+        return formatPlainList(centralSignatoryDisplay.value?.titles ?? []);
     }
 
     const fallbackTitle = formatPlainText(page.props.auth?.user?.designation || page.props.auth?.user?.office_designation) || 'Program Manager';
@@ -404,21 +472,11 @@ const reviewerTitles = computed(() => {
     return [fallbackTitle];
 });
 const reviewerOffice = computed(() => formatPlainText(selectedOfficeHead.value?.office || page.props.auth?.user?.office));
-const dtrSignatorySnapshotForm = computed(() => ({
-    office_head_id: selectedOfficeHeadId.value,
-    signatory_titles: [...selectedOfficeHeadTitles.value],
-    signatory_name_underline: signatoryNameUnderline.value,
-    signatory_show_designation: signatoryShowDesignation.value,
-    signatory_show_office: signatoryShowOffice.value,
-    signatory_info_order: signatoryInfoOrder.value,
-}));
-const signatoryPreviewLines = computed(() => buildOrderedSignatoryDetailLines(
-    selectedOfficeHeadTitles.value,
-    selectedOfficeHead.value?.office,
-    signatoryShowDesignation.value,
-    signatoryShowOffice.value,
-    signatoryInfoOrder.value,
-));
+const signatoryNameUnderline = computed(() => centralSignatoryDisplay.value?.underline ?? true);
+const signatoryShowDesignation = computed(() => centralSignatoryDisplay.value?.showDesignation ?? true);
+const signatoryShowOffice = computed(() => centralSignatoryDisplay.value?.showOffice ?? true);
+const signatoryInfoOrder = computed(() => centralSignatoryDisplay.value?.infoOrder ?? 'designation_first');
+const signatoryPreviewLines = computed(() => defaultDisplayLines(centralSignatoryDisplay.value));
 const subjectMetaLine = computed(() => {
     if (!props.subject) return 'Select a subject to generate DTR.';
 
@@ -434,31 +492,13 @@ const workspaceHint = computed(() => {
     return 'Generate DTR from the action on the right.';
 });
 
-watch(() => props.officeHeads, (nextOfficeHeads) => {
-    const availableOfficeHeads = nextOfficeHeads ?? [];
+onMounted(loadCentralOffices);
 
-    if (!availableOfficeHeads.length) {
-        selectedOfficeHeadId.value = null;
-        selectedOfficeHeadTitles.value = [];
-        return;
-    }
-
-    if (!availableOfficeHeads.some((officeHead) => officeHead.id === selectedOfficeHeadId.value)) {
-        applyOfficeHeadSelection(availableOfficeHeads[0].id);
-        return;
-    }
-
-    const currentOfficeHeadTitles = officeHeadTitlesForId(selectedOfficeHeadId.value);
-    selectedOfficeHeadTitles.value = selectedOfficeHeadTitles.value.filter((title) => currentOfficeHeadTitles.includes(title));
-}, { immediate: true, deep: true });
-
-watch(() => props.reports?.length ?? 0, (currentCount, previousCount) => {
-    if (!showGenerateDialog.value) return;
-    if (previousCount == null || currentCount <= previousCount) return;
-
-    showGenerateDialog.value = false;
-});
-
+// NOTE: no reports-length auto-close here on purpose. The create path
+// closes via the onSuccess callback the parent invokes only after the
+// save action's full morph cycle (processing -> success -> idle), so
+// the success state stays visible instead of vanishing the moment the
+// refreshed report list arrives mid-request.
 watch(
     [() => generation.work_days.slice(), () => generation.period_start_date, () => generation.period_end_date],
     () => {
@@ -472,6 +512,7 @@ watch(
 function openGenerateDialog() {
     if (!canOpenGenerateDialog.value) return;
 
+    loadCentralOffices();
     resetReportEditState();
     draftValues.value = [];
     showGenerateDialog.value = true;
@@ -492,11 +533,6 @@ async function openSavedReportEditor(report) {
         generation.work_days = [...(reportDetail.work_days ?? [])];
         generation.period_start_date = parseDateValue(reportDetail.period_start_date);
         generation.period_end_date = parseDateValue(reportDetail.period_end_date);
-        applyOfficeHeadSelection(reportDetail.office_head_signatory_id, reportDetail.signatory_titles ?? []);
-        signatoryNameUnderline.value = reportDetail.signatory_name_underline !== false;
-        signatoryShowDesignation.value = reportDetail.signatory_show_designation !== false;
-        signatoryShowOffice.value = reportDetail.signatory_show_office !== false;
-        signatoryInfoOrder.value = reportDetail.signatory_info_order === 'office_first' ? 'office_first' : 'designation_first';
         draftValues.value = cloneDraftValues(reportDetail.daily_values ?? []);
         showGenerateDialog.value = true;
     } catch (error) {
@@ -593,12 +629,6 @@ function emitSaveReport() {
     const payload = {
         period_start_date: formatDateForApi(generation.period_start_date),
         period_end_date: formatDateForApi(generation.period_end_date),
-        office_head_id: selectedOfficeHeadId.value,
-        signatory_titles: [...selectedOfficeHeadTitles.value],
-        signatory_name_underline: signatoryNameUnderline.value,
-        signatory_show_designation: signatoryShowDesignation.value,
-        signatory_show_office: signatoryShowOffice.value,
-        signatory_info_order: signatoryInfoOrder.value,
         work_days: [...generation.work_days],
         daily_values: draftValues.value.map((row) => ({
             work_date: row.work_date,
@@ -625,7 +655,11 @@ function emitSaveReport() {
         return;
     }
 
-    emit('save-report', payload);
+    emit('save-report', payload, {
+        onSuccess: () => {
+            closeGenerateDialog();
+        },
+    });
 }
 
 function toggleWorkDay(day) {
@@ -641,13 +675,6 @@ function toggleWorkDay(day) {
         .filter((value) => value === day || generation.work_days.includes(value));
 }
 
-function applyDtrSignatorySnapshot(snapshot) {
-    applyOfficeHeadSelection(snapshot.office_head_id, snapshot.signatory_titles ?? []);
-    signatoryNameUnderline.value = snapshot.signatory_name_underline !== false;
-    signatoryShowDesignation.value = snapshot.signatory_show_designation !== false;
-    signatoryShowOffice.value = snapshot.signatory_show_office !== false;
-    signatoryInfoOrder.value = snapshot.signatory_info_order === 'office_first' ? 'office_first' : 'designation_first';
-}
 
 function rebuildDraftValues() {
     if (!hasValidScheduleSelection.value) {
@@ -770,41 +797,8 @@ function closeGenerateDialog() {
     draftValues.value = [];
 }
 
-function officeHeadTitlesForId(officeHeadId) {
-    const officeHead = officeHeads.value.find((entry) => entry.id === officeHeadId);
-    const titles = Array.isArray(officeHead?.titles) ? officeHead.titles : [];
 
-    return titles
-        .map((title) => String(title ?? '').trim())
-        .filter(Boolean);
-}
 
-function applyOfficeHeadSelection(officeHeadId, selectedTitles = null) {
-    const resolvedOfficeHeadId = officeHeads.value.some((entry) => entry.id === officeHeadId)
-        ? officeHeadId
-        : officeHeads.value[0]?.id ?? null;
-    const availableTitles = officeHeadTitlesForId(resolvedOfficeHeadId);
-
-    selectedOfficeHeadId.value = resolvedOfficeHeadId;
-
-    if (!Array.isArray(selectedTitles)) {
-        selectedOfficeHeadTitles.value = [...availableTitles];
-        return;
-    }
-
-    selectedOfficeHeadTitles.value = selectedTitles
-        .map((title) => String(title ?? '').trim())
-        .filter((title) => availableTitles.includes(title));
-}
-
-function buildOrderedSignatoryDetailLines(titles, office, showDesignation = true, showOffice = true, infoOrder = 'designation_first') {
-    const designationLines = showDesignation ? formatPlainList(titles) : [];
-    const officeLines = showOffice && formatPlainText(office) ? [formatPlainText(office)] : [];
-
-    return uniqueTextLines(infoOrder === 'office_first'
-        ? [...officeLines, ...designationLines]
-        : [...designationLines, ...officeLines]);
-}
 
 function uniqueTextLines(lines) {
     const seen = new Set();

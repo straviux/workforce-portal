@@ -15,10 +15,15 @@
                 </div>
 
                 <div class="flex flex-wrap items-center justify-end gap-2">
-                    <Button label="Task Encoding" icon="pi pi-list-check" severity="success" outlined class="rounded"
-                        size="small" :disabled="!subject" @click="openTaskDialog" />
-                    <Button label="Generate SWA" icon="pi pi-file-edit" severity="info" outlined class="rounded"
-                        size="small" :disabled="!canOpenGenerateDialog" @click="openGenerateDialog" />
+                    <div class="flex items-center gap-2">
+                        <label class="text-xs font-medium text-surface-500">Paper size</label>
+                        <Select v-model="paperSize" :options="PAPER_SIZE_OPTIONS" optionLabel="label"
+                            optionValue="value" class="w-48" />
+                    </div>
+                    <Button label="Task Encoding" severity="success" outlined class="rounded"
+                        size="small" :disabled="!subject" @click="openTaskDialog"><template #icon><AppIcon name="ListChecks" /></template></Button>
+                    <Button label="Generate SWA" severity="info" outlined class="rounded"
+                        size="small" :disabled="!canOpenGenerateDialog" @click="openGenerateDialog"><template #icon><AppIcon name="FilePen" /></template></Button>
                     <!-- <Tag :value="moduleTag" severity="info" /> -->
 
                 </div>
@@ -47,18 +52,8 @@
                         </div>
 
                         <div class="flex items-center gap-2 flex-wrap">
-                            <Button label="Preview" icon="pi pi-eye" severity="secondary" text size="small"
-                                :loading="previewingReportId === report.id"
-                                :disabled="loadingEditorReportId === report.id || deletingReportId === report.id"
-                                @click="openSavedReportPreview(report)" />
-                            <Button v-if="canManage" label="Edit" icon="pi pi-pencil" severity="secondary" text
-                                size="small" :loading="loadingEditorReportId === report.id"
-                                :disabled="isSavingReport || isDeletingReport || previewingReportId === report.id || deletingReportId === report.id"
-                                @click="openSavedReportEditor(report)" />
-                            <Button v-if="canManage" label="Delete" icon="pi pi-trash" severity="danger" text
-                                size="small" :loading="deletingReportId === report.id"
-                                :disabled="isSavingReport || isDeletingReport || loadingEditorReportId === report.id || previewingReportId === report.id"
-                                @click="deleteSavedReport(report)" />
+                            <Button severity="secondary" text rounded size="small"
+                                @click="(e) => openRowMenu(e, report)"><template #icon><AppIcon name="EllipsisVertical" /></template></Button>
                             <Tag :value="`${report.task_count} tasks`" severity="secondary" />
                             <Tag :value="formatCreatedAt(report.created_at)" severity="info" />
                         </div>
@@ -66,11 +61,21 @@
                 </div>
 
                 <div v-else class="text-center py-8 text-surface-400">
-                    <i class="pi pi-calendar-clock text-3xl block mb-3"></i>
+                    <AppIcon name="CalendarClock" :size="36" class="block mb-3" />
                     <p class="text-sm">No SWA records generated yet.</p>
                 </div>
             </div>
         </div>
+
+        <!-- Saved-report row menu -->
+        <ContextMenu ref="rowMenuRef" :model="rowMenuItems">
+            <template #item="{ item, label, props }">
+                <a v-bind="props.action">
+                    <AppIcon v-if="item.iconName" :name="item.iconName" :size="16" class="mr-2 shrink-0" />
+                    <span v-bind="props.label">{{ label }}</span>
+                </a>
+            </template>
+        </ContextMenu>
 
         <Dialog v-model:visible="showTaskDialog" modal header="Task Encoding" :draggable="false"
             :style="{ width: 'min(920px, 96vw)' }">
@@ -156,9 +161,10 @@
 
                     <div class="flex items-center gap-2">
                         <Button label="Close" severity="secondary" text @click="showTaskDialog = false" />
-                        <Button v-if="canManage" label="Save Tasks" icon="pi pi-save" class="rounded" size="small"
-                            :loading="isSavingTasks" :disabled="!taskEditMode || !hasValidTasks || isSavingReport"
-                            @click="emitSaveTasks" />
+                        <Button v-if="canManage" :label="tasksAction.label" class="rounded" size="small"
+                            :loading="tasksAction.loading" :disabled="!taskEditMode || !hasValidTasks || isSavingReport || tasksAction.disabled"
+                            :class="tasksAction.morphClass"
+                            @click="emitSaveTasks"><template #icon><AppIcon v-if="tasksAction.state === 'success'" name="Check" /><AppIcon v-else name="Save" /></template></Button>
                     </div>
                 </div>
             </template>
@@ -189,7 +195,7 @@
                     </p>
                 </div>
 
-                <div v-else class="ios-card p-4 flex items-start justify-between gap-4 flex-wrap">
+                <div v-else class="ios-card p-4">
                     <div class="space-y-1 text-sm">
                         <p class="font-medium text-surface-800 dark:text-surface-100" :style="signatoryNameUnderline
                             ? 'display:inline-block;padding-bottom:2px;border-bottom:1px solid currentColor;'
@@ -203,14 +209,9 @@
                             </p>
                         </template>
                         <p class="text-xs text-surface-400 mt-2">
-                            Configure the office head and which titles or designations appear under Verified and
-                            Approved.
+                            Signatory from the Offices module: the office head, else its main office head, else the first office head.
                         </p>
                     </div>
-
-                    <Button label="Configure Signatory" icon="pi pi-user-edit" class="rounded" size="small"
-                        :disabled="!canManage || isSavingReport || isSavingTasks"
-                        @click="showSignatorySnapshotModal = true" />
                 </div>
 
                 <div class="ios-card  p-4 flex items-start justify-between gap-4 flex-wrap">
@@ -274,9 +275,9 @@
                         </div>
 
                         <div class="flex items-center gap-2 flex-wrap">
-                            <Button v-if="canManage" label="Rebuild Daily Values" icon="pi pi-refresh" severity="info"
+                            <Button v-if="canManage" label="Rebuild Daily Values" severity="info"
                                 size="small" :disabled="!canPrepareDraft || isSavingReport || isSavingTasks"
-                                @click="rebuildDraftValues" v-tooltip.bottom="'Click to Randomized Daily Values'" />
+                                @click="rebuildDraftValues" v-tooltip.bottom="'Click to Randomized Daily Values'"><template #icon><AppIcon name="RefreshCw" /></template></Button>
                             <Tag :value="`${draftDates.length} work day${draftDates.length === 1 ? '' : 's'}`"
                                 severity="secondary" />
                         </div>
@@ -354,8 +355,9 @@
 
                     <div class="flex items-center gap-2 flex-wrap">
                         <Button label="Close" severity="secondary" text @click="closeGenerateDialog" />
-                        <Button :label="generateActionLabel" :icon="generateActionIcon" class="rounded" size="small"
-                            :loading="isSavingReport" :disabled="!canRunGenerateAction" @click="runGenerateAction" />
+                        <Button :label="generateButtonAction ? generateButtonAction.label : generateActionLabel" class="rounded" size="small"
+                            :loading="generateButtonAction ? generateButtonAction.loading : false" :disabled="!canRunGenerateAction || (generateButtonAction ? generateButtonAction.disabled : false)"
+                            :class="generateButtonAction ? generateButtonAction.morphClass : ''" @click="runGenerateAction"><template #icon><AppIcon v-if="generateButtonAction && generateButtonAction.state === 'success'" name="Check" /><AppIcon v-else :name="generateActionIcon" /></template></Button>
                     </div>
                 </div>
             </template>
@@ -364,12 +366,6 @@
         <PdfPreviewModal v-model:show="pdfPreview.show" :html-doc="pdfPreview.html" :paper-size="pdfPreview.size"
             :title="pdfPreview.title" />
 
-        <SignatorySnapshotModal v-model:show="showSignatorySnapshotModal" :office-heads="officeHeads"
-            :initial-value="swaSignatorySnapshotForm" modal-title="SWA Signatory" :allow-title-selection="true"
-            :allow-display-options="true"
-            title-selection-hint="Toggle the titles or designations that should appear under Verified and Approved."
-            preview-empty-text="Only the signatory name will appear under Verified and Approved."
-            @apply="applySwaSignatorySnapshot" />
     </div>
 </template>
 
@@ -377,11 +373,13 @@
 import axios from 'axios';
 import dayjs from 'dayjs';
 import { usePage } from '@inertiajs/vue3';
-import { computed, reactive, ref, watch } from 'vue';
+import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { useToast } from 'primevue/usetoast';
+import ContextMenu from 'primevue/contextmenu';
 import { renderVueTemplate, usePdfPrint } from '@/composables/usePdfPrint';
 import PdfPreviewModal from '@/Pages/EmployeeFundTransactions/Modal/PdfPreviewModal.vue';
 import SwaReportTemplate from '@/Pages/Swa/Pdf/SwaReportTemplate.vue';
+import { fetchOffices, resolveOfficeDisplay, defaultDisplayLines } from '@/Composables/officeSignatory';
 import swaReportTemplateCss from '@/Pages/Swa/Pdf/swa-report-template.css?raw';
 
 const props = defineProps({
@@ -395,6 +393,22 @@ const props = defineProps({
     isSavingTasks: { type: Boolean, default: false },
     isSavingReport: { type: Boolean, default: false },
     isDeletingReport: { type: Boolean, default: false },
+    // Parent-owned useActionButton snapshots (plain state objects, see the
+    // parent modal): task encoding, report create, and report update. The
+    // workspace picks between the report actions by editing state; the
+    // parent owns the requests, so the morph lives there, not here.
+    tasksAction: {
+        type: Object,
+        default: () => ({ state: 'idle', label: 'Save Tasks', loading: false, disabled: false, morphClass: '' }),
+    },
+    saveAction: {
+        type: Object,
+        default: () => ({ state: 'idle', label: 'Save SWA', loading: false, disabled: false, morphClass: '' }),
+    },
+    updateAction: {
+        type: Object,
+        default: () => ({ state: 'idle', label: 'Update SWA', loading: false, disabled: false, morphClass: '' }),
+    },
 });
 
 const emit = defineEmits(['save-tasks', 'save-report', 'update-report', 'delete-report']);
@@ -422,28 +436,118 @@ const DEFAULT_COUNTABLE_MAX = 9;
 
 const showTaskDialog = ref(false);
 const showGenerateDialog = ref(false);
-const showSignatorySnapshotModal = ref(false);
+
 const previewingReportId = ref(null);
 const loadingEditorReportId = ref(null);
 const deletingReportId = ref(null);
+
+// ── Saved-report row menu ─────────────────────────────────
+const rowMenuRef = ref(null);
+const rowMenuItems = ref([]);
+
+function setRowMenuItems(report) {
+    const items = [
+        {
+            label: 'Preview',
+            iconName: 'Eye',
+            disabled: previewingReportId.value === report.id
+                || loadingEditorReportId.value === report.id
+                || deletingReportId.value === report.id,
+            command: () => openSavedReportPreview(report),
+        },
+    ];
+
+    if (props.canManage) {
+        items.push(
+            {
+                label: 'Edit',
+                iconName: 'Pencil',
+                disabled: props.isSavingReport || props.isDeletingReport
+                    || previewingReportId.value === report.id
+                    || deletingReportId.value === report.id
+                    || loadingEditorReportId.value === report.id,
+                command: () => openSavedReportEditor(report),
+            },
+            {
+                label: 'Delete',
+                iconName: 'Trash2',
+                class: 'text-red-500',
+                disabled: props.isSavingReport || props.isDeletingReport
+                    || loadingEditorReportId.value === report.id
+                    || previewingReportId.value === report.id
+                    || deletingReportId.value === report.id,
+                command: () => deleteSavedReport(report),
+            },
+        );
+    }
+
+    rowMenuItems.value = items;
+}
+
+function openRowMenu(mouseEvent, report) {
+    setRowMenuItems(report);
+
+    if (typeof rowMenuRef.value?.show === 'function') {
+        rowMenuRef.value.show(mouseEvent);
+        return;
+    }
+
+    rowMenuRef.value?.toggle(mouseEvent);
+}
 const taskEditMode = ref(false);
 const taskRows = ref(createEmptyTaskRows());
 const draftRows = ref([]);
 const draftDates = ref([]);
 const editingReportId = ref(null);
 const editingReportTaskRows = ref([]);
-const selectedOfficeHeadId = ref(null);
-const selectedOfficeHeadTitles = ref([]);
-const signatoryNameUnderline = ref(true);
-const signatoryShowDesignation = ref(true);
-const signatoryShowOffice = ref(true);
-const signatoryInfoOrder = ref('designation_first');
+// Central offices from the Offices module (fetched when the workspace
+// opens and whenever the generate dialog opens). The backend resolves
+// the saved report's signature block from the Offices module, so the
+// workspace never sends signatory fields of its own.
+const centralOffices = ref([]);
+// Personal SWA and Employee SWA have separate signatory titles in the
+// global Signatories configuration; the preview resolves the scope
+// from this workspace's type.
+const swaSignatoryScope = computed(() => props.moduleType === 'employee' ? 'employee_swa' : 'personal_swa');
+const centralSignatoryDisplay = computed(() => resolveOfficeDisplay(officeHeads.value, centralOffices.value, props.subject?.office_of_assignment || props.subject?.office || null, swaSignatoryScope.value));
+
+async function loadCentralOffices() {
+    try {
+        centralOffices.value = await fetchOffices();
+    } catch {
+        centralOffices.value = [];
+    }
+}
 const isHydratingReport = ref(false);
+// Paper size for the saved-report preview/print. A4 is the default;
+// the choice is remembered on this device only, and is a preview-time
+// choice, not something stored on the report.
+const PAPER_SIZE_OPTIONS = [
+    { label: 'A4 — 210 × 297 mm', value: 'a4' },
+    { label: 'Long — 8.5 × 13 in', value: 'long' },
+];
+const PAPER_SIZE_STORAGE_KEY = 'swa:paper-size';
+const paperSize = ref(loadPaperSize());
+
+function loadPaperSize() {
+    if (typeof window === 'undefined') return 'a4';
+
+    const stored = window.localStorage.getItem(PAPER_SIZE_STORAGE_KEY);
+
+    return PAPER_SIZE_OPTIONS.some((option) => option.value === stored) ? stored : 'a4';
+}
+
+watch(paperSize, (value) => {
+    if (typeof window !== 'undefined') {
+        window.localStorage.setItem(PAPER_SIZE_STORAGE_KEY, value);
+    }
+});
+
 const pdfPreview = reactive({
     show: false,
     html: '',
     title: '',
-    size: 'a4',
+    size: paperSize.value,
 });
 const generation = reactive({
     work_days: ['monday', 'tuesday', 'wednesday', 'thursday'],
@@ -461,7 +565,7 @@ const hasDraftPreview = computed(() => draftRows.value.length > 0);
 const hasDraftEditorValues = computed(() => hasDraftPreview.value && draftDates.value.length > 0);
 const isEditingReport = computed(() => editingReportId.value !== null);
 const officeHeads = computed(() => props.officeHeads ?? []);
-const selectedOfficeHead = computed(() => officeHeads.value.find((officeHead) => officeHead.id === selectedOfficeHeadId.value) ?? null);
+const selectedOfficeHead = computed(() => centralSignatoryDisplay.value?.head ?? null);
 const draftSourceRows = computed(() => isEditingReport.value && editingReportTaskRows.value.length
     ? editingReportTaskRows.value
     : normalizedTasks.value);
@@ -496,10 +600,18 @@ const generateActionLabel = computed(() => {
 
     return isEditingReport.value ? 'Update SWA' : 'Save SWA';
 });
-const generateActionIcon = computed(() => {
-    if (!hasDraftEditorValues.value) return isEditingReport.value ? 'pi pi-pencil' : 'pi pi-table';
+// Morph button state for the Generate dialog footer, or null when the
+// button only prepares/edits the daily-values table locally (no request,
+// so no morph): "Prepare Daily Values" / "Edit Daily Values" stay plain.
+const generateButtonAction = computed(() => {
+    if (!hasDraftEditorValues.value) return null;
 
-    return isEditingReport.value ? 'pi pi-save' : 'pi pi-check';
+    return isEditingReport.value ? props.updateAction : props.saveAction;
+});
+const generateActionIcon = computed(() => {
+    if (!hasDraftEditorValues.value) return isEditingReport.value ? 'Pencil' : 'Table';
+
+    return isEditingReport.value ? 'Save' : 'Check';
 });
 const generateDialogHint = computed(() => {
     if (!officeHeads.value.length) {
@@ -507,7 +619,7 @@ const generateDialogHint = computed(() => {
     }
 
     if (!selectedOfficeHead.value) {
-        return 'Select the signatory that will appear under Verified and Approved.';
+        return 'No signatory is available for this report.';
     }
 
     if (!isEditingReport.value && !hasValidCountableRanges.value) {
@@ -526,13 +638,13 @@ const generateDialogHint = computed(() => {
 });
 const blockedEventsInRange = computed(() => getBlockedEventsInRange(generation.period_start_date, generation.period_end_date));
 const blockedDateSet = computed(() => new Set(blockedEventsInRange.value.map((event) => event.event_date)));
-const preparedByOffice = computed(() => formatUpperText(props.subject?.office) || 'SCHOLARSHIP PROGRAM');
+const preparedByOffice = computed(() => formatUpperText(props.subject?.office));
 const preparedByName = computed(() => formatUpperText(props.subject?.display_name) || '______________________________');
 const preparedByTitle = computed(() => formatUpperText(props.subject?.designation || props.subject?.secondary_label) || '______________________________');
 const reviewerName = computed(() => formatUpperText(selectedOfficeHead.value?.name || page.props.auth?.user?.name) || '______________________________');
 const reviewerTitles = computed(() => {
     if (selectedOfficeHead.value) {
-        return formatUpperList(selectedOfficeHeadTitles.value);
+        return formatUpperList(centralSignatoryDisplay.value?.titles ?? []);
     }
 
     const fallbackTitle = formatUpperText(page.props.auth?.user?.designation || page.props.auth?.user?.office_designation) || 'PROGRAM MANAGER';
@@ -540,6 +652,10 @@ const reviewerTitles = computed(() => {
     return [fallbackTitle];
 });
 const reviewerOffice = computed(() => formatUpperText(selectedOfficeHead.value?.office || page.props.auth?.user?.office));
+const signatoryNameUnderline = computed(() => centralSignatoryDisplay.value?.underline ?? true);
+const signatoryShowDesignation = computed(() => centralSignatoryDisplay.value?.showDesignation ?? true);
+const signatoryShowOffice = computed(() => centralSignatoryDisplay.value?.showOffice ?? true);
+const signatoryInfoOrder = computed(() => centralSignatoryDisplay.value?.infoOrder ?? 'designation_first');
 const reviewerDetailLines = computed(() => buildOrderedSignatoryDetailLines(
     reviewerTitles.value,
     reviewerOffice.value,
@@ -548,21 +664,7 @@ const reviewerDetailLines = computed(() => buildOrderedSignatoryDetailLines(
     signatoryInfoOrder.value,
 ));
 const documentPeriodLabel = computed(() => formatSwaPeriodLabel(generation.period_start_date, generation.period_end_date));
-const swaSignatorySnapshotForm = computed(() => ({
-    office_head_id: selectedOfficeHeadId.value,
-    signatory_titles: [...selectedOfficeHeadTitles.value],
-    signatory_name_underline: signatoryNameUnderline.value,
-    signatory_show_designation: signatoryShowDesignation.value,
-    signatory_show_office: signatoryShowOffice.value,
-    signatory_info_order: signatoryInfoOrder.value,
-}));
-const signatoryPreviewLines = computed(() => buildOrderedSignatoryDetailLines(
-    selectedOfficeHeadTitles.value,
-    selectedOfficeHead.value?.office,
-    signatoryShowDesignation.value,
-    signatoryShowOffice.value,
-    signatoryInfoOrder.value,
-));
+const signatoryPreviewLines = computed(() => defaultDisplayLines(centralSignatoryDisplay.value));
 const draftEditorRows = computed(() => draftDates.value.map((workDate) => ({
     work_date: workDate,
     task_values: draftRows.value.map((task) => ({
@@ -594,6 +696,8 @@ const workspaceHint = computed(() => {
     return 'Open task encoding or generate SWA from the actions on the right.';
 });
 
+onMounted(loadCentralOffices);
+
 watch(() => props.tasks, (tasks) => {
     const persistedRanges = loadCountableRangeSettings();
 
@@ -613,31 +717,11 @@ watch(taskRows, () => {
     persistCountableRangeSettings();
 }, { deep: true });
 
-watch(() => props.officeHeads, (nextOfficeHeads) => {
-    const availableOfficeHeads = nextOfficeHeads ?? [];
-
-    if (!availableOfficeHeads.length) {
-        selectedOfficeHeadId.value = null;
-        selectedOfficeHeadTitles.value = [];
-        return;
-    }
-
-    if (!availableOfficeHeads.some((officeHead) => officeHead.id === selectedOfficeHeadId.value)) {
-        applyOfficeHeadSelection(availableOfficeHeads[0].id);
-        return;
-    }
-
-    const currentOfficeHeadTitles = officeHeadTitlesForId(selectedOfficeHeadId.value);
-    selectedOfficeHeadTitles.value = selectedOfficeHeadTitles.value.filter((title) => currentOfficeHeadTitles.includes(title));
-}, { immediate: true, deep: true });
-
-watch(() => props.reports?.length ?? 0, (currentCount, previousCount) => {
-    if (!showGenerateDialog.value) return;
-    if (previousCount == null || currentCount <= previousCount) return;
-
-    showGenerateDialog.value = false;
-});
-
+// NOTE: no reports-length auto-close here on purpose. The create path
+// closes via the onSuccess callback the parent invokes only after the
+// save action's full morph cycle (processing -> success -> idle), so
+// the success state stays visible instead of vanishing the moment the
+// refreshed report list arrives mid-request.
 watch(
     [taskRows, () => generation.work_days.slice(), () => generation.period_start_date, () => generation.period_end_date],
     () => {
@@ -658,6 +742,7 @@ function openTaskDialog() {
 function openGenerateDialog() {
     if (!canOpenGenerateDialog.value) return;
 
+    loadCentralOffices();
     resetReportEditState();
     clearDraftPreview();
     showGenerateDialog.value = true;
@@ -683,11 +768,6 @@ async function openSavedReportEditor(report) {
         generation.work_days = [...(reportDetail.work_days ?? [])];
         generation.period_start_date = parseDateValue(reportDetail.period_start_date);
         generation.period_end_date = parseDateValue(reportDetail.period_end_date);
-        applyOfficeHeadSelection(reportDetail.office_head_signatory_id, reportDetail.signatory_titles ?? []);
-        signatoryNameUnderline.value = reportDetail.signatory_name_underline !== false;
-        signatoryShowDesignation.value = reportDetail.signatory_show_designation !== false;
-        signatoryShowOffice.value = reportDetail.signatory_show_office !== false;
-        signatoryInfoOrder.value = reportDetail.signatory_info_order === 'office_first' ? 'office_first' : 'designation_first';
         draftRows.value = reportRows;
         draftDates.value = reportRows[0]?.daily_values?.map((value) => value.work_date) ?? [];
         showGenerateDialog.value = true;
@@ -768,8 +848,8 @@ async function openSavedReportPreview(report) {
         const bodyHtml = `<style>@page { margin: 8mm 8mm; } @media screen { body { padding: 8mm 8mm; font-family: Arial, Helvetica, sans-serif; } } @media print { body { padding: 0; font-family: Arial, Helvetica, sans-serif; } } ${swaReportTemplateCss}</style>${reportHtml}`;
 
         pdfPreview.title = title;
-        pdfPreview.size = 'long';
-        pdfPreview.html = buildHtmlDoc(bodyHtml, title, 'long');
+        pdfPreview.size = paperSize.value;
+        pdfPreview.html = buildHtmlDoc(bodyHtml, title, paperSize.value);
         pdfPreview.show = true;
     } catch (error) {
         toast.add({
@@ -808,12 +888,6 @@ function emitSaveReport() {
         tasks: normalizedTasks.value,
         period_start_date: formatDateForApi(generation.period_start_date),
         period_end_date: formatDateForApi(generation.period_end_date),
-        office_head_id: selectedOfficeHeadId.value,
-        signatory_titles: [...selectedOfficeHeadTitles.value],
-        signatory_name_underline: signatoryNameUnderline.value,
-        signatory_show_designation: signatoryShowDesignation.value,
-        signatory_show_office: signatoryShowOffice.value,
-        signatory_info_order: signatoryInfoOrder.value,
         work_days: [...generation.work_days],
         draft_rows: draftRows.value.map((row) => ({
             sort_order: row.sort_order,
@@ -839,7 +913,11 @@ function emitSaveReport() {
         return;
     }
 
-    emit('save-report', payload);
+    emit('save-report', payload, {
+        onSuccess: () => {
+            closeGenerateDialog();
+        },
+    });
 }
 
 function toggleWorkDay(day) {
@@ -855,13 +933,6 @@ function toggleWorkDay(day) {
         .filter((value) => value === day || generation.work_days.includes(value));
 }
 
-function applySwaSignatorySnapshot(snapshot) {
-    applyOfficeHeadSelection(snapshot.office_head_id, snapshot.signatory_titles ?? []);
-    signatoryNameUnderline.value = snapshot.signatory_name_underline !== false;
-    signatoryShowDesignation.value = snapshot.signatory_show_designation !== false;
-    signatoryShowOffice.value = snapshot.signatory_show_office !== false;
-    signatoryInfoOrder.value = snapshot.signatory_info_order === 'office_first' ? 'office_first' : 'designation_first';
-}
 
 function prepareDraftValues() {
     if (!canPrepareDraft.value) return;
@@ -976,42 +1047,8 @@ function closeGenerateDialog() {
     clearDraftPreview();
 }
 
-function officeHeadTitlesForId(officeHeadId) {
-    const officeHead = officeHeads.value.find((entry) => entry.id === officeHeadId);
-    const titles = Array.isArray(officeHead?.titles) ? officeHead.titles : [];
 
-    return titles
-        .map((title) => String(title ?? '').trim())
-        .filter(Boolean);
-}
 
-function applyOfficeHeadSelection(officeHeadId, selectedTitles = null) {
-    const resolvedOfficeHeadId = officeHeads.value.some((entry) => entry.id === officeHeadId)
-        ? officeHeadId
-        : officeHeads.value[0]?.id ?? null;
-    const availableTitles = officeHeadTitlesForId(resolvedOfficeHeadId);
-
-    selectedOfficeHeadId.value = resolvedOfficeHeadId;
-
-    if (!Array.isArray(selectedTitles)) {
-        selectedOfficeHeadTitles.value = [...availableTitles];
-        return;
-    }
-
-    selectedOfficeHeadTitles.value = selectedTitles
-        .map((title) => String(title ?? '').trim())
-        .filter((title) => availableTitles.includes(title));
-}
-
-function buildSwaSignatoryPreviewLines(officeHead, selectedTitles) {
-    return buildOrderedSignatoryDetailLines(
-        selectedTitles,
-        officeHead?.office,
-        signatoryShowDesignation.value,
-        signatoryShowOffice.value,
-        signatoryInfoOrder.value,
-    );
-}
 
 function buildOrderedSignatoryDetailLines(titles, office, showDesignation = true, showOffice = true, infoOrder = 'designation_first') {
     const designationLines = showDesignation ? formatUpperList(titles) : [];

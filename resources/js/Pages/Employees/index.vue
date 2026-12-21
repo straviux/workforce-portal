@@ -11,17 +11,17 @@
             </p>
         </div>
         <div class="flex items-center gap-2">
-            <Button v-if="isAdmin" icon="pi pi-users" label="Match Users" severity="secondary" outlined class="rounded"
-                @click="showUserMatch = true" />
-            <Button v-if="canManageEmployees" icon="pi pi-plus" label="New Employee" class="rounded"
-                @click="openCreate" />
+            <Button v-if="isAdmin" label="Match Users" severity="secondary" outlined class="rounded"
+                @click="showUserMatch = true"><template #icon><AppIcon name="Users" /></template></Button>
+            <Button v-if="canManageEmployees" label="New Employee" class="rounded"
+                @click="openCreate"><template #icon><AppIcon name="Plus" /></template></Button>
         </div>
     </div>
 
     <!-- Filter Toolbar -->
     <div class="ios-card flex flex-wrap gap-3 p-4 mb-4">
         <IconField class="flex-1 min-w-50">
-            <InputIcon class="pi pi-search" />
+            <InputIcon><AppIcon name="Search" /></InputIcon>
             <InputText v-model="filters.search" placeholder="Search name, employee no., office…" class="w-full"
                 size="small" @keyup.enter="fetchEmployees(1)" />
         </IconField>
@@ -29,8 +29,8 @@
             placeholder="All types" class="w-44" size="small" showClear @change="fetchEmployees(1)" />
         <Select v-model="filters.is_active" :options="activeOptions" optionLabel="label" optionValue="value"
             placeholder="All statuses" class="w-36" size="small" showClear @change="fetchEmployees(1)" />
-        <Button icon="pi pi-filter-slash" severity="secondary" size="small" class="rounded" outlined
-            v-tooltip="'Reset filters'" @click="resetFilters" />
+        <Button severity="secondary" size="small" class="rounded" outlined
+            v-tooltip="'Reset filters'" @click="resetFilters"><template #icon><AppIcon name="FilterX" /></template></Button>
     </div>
 
     <!-- DataTable -->
@@ -46,7 +46,7 @@
             }">
             <template #empty>
                 <div class="text-center py-12 text-surface-400">
-                    <i class="pi pi-users text-4xl block mb-3"></i>
+                    <AppIcon name="Users" :size="36" class="block mb-3" />
                     <p class="text-sm">No employees found.</p>
                 </div>
             </template>
@@ -59,26 +59,20 @@
 
             <Column field="name" header="Name" style="min-width:200px;">
                 <template #body="{ data }">
-                    <span class="font-medium">{{ data.full_name }}</span>
+                    <div class="flex flex-col gap-1">
+                        <span class="font-medium">{{ data.full_name }}</span>
+                        <Tag :value="formatType(data.employee_type)" severity="secondary" class="w-fit" />
+                    </div>
                 </template>
             </Column>
 
-            <Column field="employee_type" header="Type" style="min-width:160px;">
+            <Column field="office" header="Office / Designation" style="min-width:200px;">
                 <template #body="{ data }">
-                    <Tag :value="formatType(data.employee_type)" severity="secondary" />
-                </template>
-            </Column>
-
-            <Column field="office" header="Office" style="min-width:160px;">
-                <template #body="{ data }">
-                    {{ data.office || '—' }}
-                </template>
-            </Column>
-
-            <Column field="designation" header="Designation" style="min-width:180px;">
-                <template #body="{ data }">
-                    <span v-if="data.employee_type === 'contract_of_service'">{{ data.designation || '—' }}</span>
-                    <span v-else class="text-surface-300">—</span>
+                    <div class="flex flex-col">
+                        <span>{{ data.office || '—' }}</span>
+                        <span v-if="data.employee_type === 'contract_of_service' && data.designation"
+                            class="text-sm text-surface-500">{{ data.designation }}</span>
+                    </div>
                 </template>
             </Column>
 
@@ -123,20 +117,29 @@
 
             <Column header="" style="width:60px;min-width:60px;" frozen alignFrozen="right">
                 <template #body="{ data }">
-                    <Button icon="pi pi-ellipsis-v" severity="secondary" text rounded size="small"
-                        @click="(e) => openRowMenu(e, data)" />
+                    <Button severity="secondary" text rounded size="small"
+                        @click="(e) => openRowMenu(e, data)"><template #icon><AppIcon name="EllipsisVertical" /></template></Button>
                 </template>
             </Column>
         </DataTable>
     </div>
 
     <!-- Row context menu -->
-    <ContextMenu ref="rowMenuRef" :model="rowMenuItems" @hide="contextMenuEmployee = null" />
+    <ContextMenu ref="rowMenuRef" :model="rowMenuItems" @hide="contextMenuEmployee = null">
+        <template #item="{ item, label, props }">
+            <a v-bind="props.action">
+                <AppIcon v-if="item.iconName" :name="item.iconName" :size="16" class="mr-2 shrink-0" />
+                <span v-bind="props.label">{{ label }}</span>
+            </a>
+        </template>
+    </ContextMenu>
 
     <!-- Modals -->
     <CreateEditModal v-model:show="showCreateEdit" :employee="selectedEmployee" :mode="modalMode" @saved="onSaved" />
     <ViewModal v-model:show="showView" :employee="selectedEmployee" @edit="onEditFromView" />
-    <DeleteConfirmModal v-model:show="showDelete" :employee="selectedEmployee ?? ''" :is-deleting="isDeleting"
+    <DeleteConfirmModal v-model:show="showDelete" :employee="selectedEmployee ?? ''"
+        :action-state="deleteAction.state" :action-label="deleteAction.label"
+        :action-morph-class="deleteAction.morphClass" :action-disabled="deleteAction.disabled"
         @confirm-delete="confirmDelete" />
     <UserMatchModal v-model:show="showUserMatch" @matched="fetchEmployees(pagination.current_page)" />
 </template>
@@ -152,6 +155,7 @@ import DeleteConfirmModal from './Modal/DeleteConfirmModal.vue';
 import UserMatchModal from './Modal/UserMatchModal.vue';
 import { useToast } from 'primevue/usetoast';
 import axios from 'axios';
+import { useActionButton } from '@/Composables/useActionButton';
 
 defineOptions({ layout: WorkforceLayout });
 
@@ -161,7 +165,10 @@ const page = usePage();
 // ── State ────────────────────────────────────────────────
 const employees = ref([]);
 const loading = ref(false);
-const isDeleting = ref(false);
+// Parent-owned morph state for the delete button inside DeleteConfirmModal
+// (the request lives here, so the state lives here too). Wrapped in
+// reactive() so template prop bindings unwrap the composable's refs.
+const deleteAction = reactive(useActionButton({ idleLabel: 'Delete', processingLabel: 'Deleting...', successLabel: 'Deleted' }));
 
 const pagination = reactive({
     filtered_total: 0,
@@ -206,16 +213,16 @@ function setRowMenuItems(emp) {
     contextMenuEmployee.value = emp;
 
     const items = [
-        { label: 'View Details', icon: 'pi pi-eye', command: () => { showView.value = true; } },
+        { label: 'View Details', iconName: 'Eye', command: () => { showView.value = true; } },
     ];
 
     if (canManageEmployees.value) {
         items.push(
-            { label: 'Edit', icon: 'pi pi-pencil', command: () => openEdit(emp) },
+            { label: 'Edit', iconName: 'Pencil', command: () => openEdit(emp) },
             { separator: true },
             {
                 label: emp.is_active ? 'Deactivate' : 'Activate',
-                icon: emp.is_active ? 'pi pi-ban' : 'pi pi-check-circle',
+                iconName: emp.is_active ? 'Ban' : 'CircleCheck',
                 command: () => toggleActive(emp),
             },
         );
@@ -226,7 +233,7 @@ function setRowMenuItems(emp) {
             items.push({ separator: true });
         }
 
-        items.push({ label: 'Delete', icon: 'pi pi-trash', class: 'text-red-500', command: () => { showDelete.value = true; } });
+        items.push({ label: 'Delete', iconName: 'Trash2', class: 'text-red-500', command: () => { showDelete.value = true; } });
     }
 
     rowMenuItems.value = items;
@@ -320,17 +327,23 @@ async function toggleActive(emp) {
 }
 
 async function confirmDelete() {
-    isDeleting.value = true;
+    if (deleteAction.state !== 'idle') return;
     try {
-        await axios.delete(`/api/employees/${selectedEmployee.value.id}`);
-        toast.add({ severity: 'success', summary: 'Deleted', detail: 'Employee deleted.', life: 3000 });
-        showDelete.value = false;
-        fetchEmployees(1);
+        await deleteAction.run(async () => {
+            try {
+                await axios.delete(`/api/employees/${selectedEmployee.value.id}`);
+                toast.add({ severity: 'success', summary: 'Deleted', detail: 'Employee deleted.', life: 3000 });
+            } catch (err) {
+                toast.add({ severity: 'error', summary: 'Error', detail: 'Could not delete employee.', life: 3500 });
+                throw err;
+            }
+        });
     } catch {
-        toast.add({ severity: 'error', summary: 'Error', detail: 'Could not delete employee.', life: 3500 });
-    } finally {
-        isDeleting.value = false;
+        return;
     }
+    // Only after the full morph cycle (run resolves after success shows).
+    showDelete.value = false;
+    fetchEmployees(1);
 }
 
 // ── Formatters ────────────────────────────────────────────
