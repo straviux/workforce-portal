@@ -49,6 +49,14 @@ Route::middleware('auth')->group(function () {
         ->middleware('check.permission:swa.view')
         ->name('swa.index');
 
+    Route::get('/swa/personal', fn () => inertia('Swa/Personal'))
+        ->middleware('check.permission:swa.view')
+        ->name('swa.personal');
+
+    Route::get('/swa/employee', fn () => inertia('Swa/Employee'))
+        ->middleware('check.permission:swa.view')
+        ->name('swa.employee');
+
     Route::get('/dtr', fn () => inertia('Dtr/index'))
         ->middleware('check.permission:dtr.view')
         ->name('dtr.index');

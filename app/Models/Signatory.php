@@ -20,19 +20,35 @@ class Signatory extends Model
     ];
 
     /**
-     * Document scopes a Part A title can render in. A title ticks all
-     * scopes that apply; fund titles split by document (CWA vs Payroll)
-     * because the Part A block prints in both.
+     * Document scopes a Part A title can render in. SWA split into
+     * Personal and Employee in Dec 2026: each SWA type has its own
+     * titles, configured in the global Signatories module. A title
+     * ticks all scopes that apply; fund titles split by document (CWA
+     * vs Payroll) because the Part A block prints in both.
      */
-    public const TITLE_SCOPES = ['swa', 'dtr', 'certification', 'cwa', 'payroll'];
+    public const TITLE_SCOPES = ['personal_swa', 'employee_swa', 'dtr', 'certification', 'cwa', 'payroll'];
+
+    /**
+     * Legacy scope kept for titles saved before the SWA split: a title
+     * scoped to 'swa' renders in both Personal SWA and Employee SWA.
+     * New titles are stored under 'personal_swa' / 'employee_swa'.
+     */
+    public const LEGACY_SWA_SCOPE = 'swa';
 
     public const TITLE_SCOPE_LABELS = [
-        'swa' => 'SWA',
+        'personal_swa' => 'Personal SWA',
+        'employee_swa' => 'Employee SWA',
         'dtr' => 'DTR',
         'certification' => 'Certification',
         'cwa' => 'CWA',
         'payroll' => 'Payroll',
     ];
+
+    /** Title scope for an SWA report type ('personal' or 'employee'). */
+    public static function swaScopeForModuleType(string $moduleType): string
+    {
+        return $moduleType === 'employee' ? 'employee_swa' : 'personal_swa';
+    }
 
     /**
      * This head's titles as plain texts for a document scope, or all of
@@ -49,11 +65,24 @@ class Signatory extends Model
                     return ['text' => trim($title), 'scopes' => self::TITLE_SCOPES];
                 }
 
+                $scopes = is_array($title['scopes'] ?? null) && $title['scopes'] !== []
+                    ? array_values(array_intersect(
+                        $title['scopes'],
+                        array_merge(self::TITLE_SCOPES, [self::LEGACY_SWA_SCOPE]),
+                    ))
+                    : self::TITLE_SCOPES;
+
+                // A legacy 'swa' scope covers both SWA types.
+                if (in_array(self::LEGACY_SWA_SCOPE, $scopes, true)) {
+                    $scopes = array_values(array_unique(array_merge(
+                        $scopes,
+                        ['personal_swa', 'employee_swa'],
+                    )));
+                }
+
                 return [
                     'text' => trim((string) ($title['text'] ?? '')),
-                    'scopes' => is_array($title['scopes'] ?? null) && $title['scopes'] !== []
-                        ? array_values(array_intersect($title['scopes'], self::TITLE_SCOPES))
-                        : self::TITLE_SCOPES,
+                    'scopes' => $scopes,
                 ];
             })
             ->filter(fn (array $entry) => $entry['text'] !== '');

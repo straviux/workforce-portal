@@ -112,7 +112,7 @@
                 </div>
                 <div class="ios-form-group">
                     <label class="ios-label">Titles / Designations</label>
-                    <p class="text-xs text-surface-500 mb-2">Each document has its own titles: a title typed under SWA renders only in SWA, and so on.</p>
+                    <p class="text-xs text-surface-500 mb-2">Each document has its own titles: a title typed under Personal SWA renders only in Personal SWA, one under Employee SWA only in Employee SWA, and so on.</p>
                     <div class="space-y-4">
                         <div v-for="scope in TITLE_SCOPES" :key="scope.value">
                             <p class="text-xs font-medium text-surface-500 mb-1.5">{{ scope.label }}</p>

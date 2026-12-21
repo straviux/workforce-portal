@@ -117,7 +117,9 @@ class Office extends Model
      * 2. The first Part A office head (fallback when the office is
      *    unknown or carries no head).
      * Titles are the resolved head's titles for $scope (a document
-     * type); with no scope, all of its titles. The display flags are
+     * type: 'personal_swa' and 'employee_swa' are separate scopes,
+     * alongside 'dtr', 'certification', 'cwa' and 'payroll'); with no
+     * scope, all of its titles. The display flags are
      * fixed (no underline, show designation and office, designation
      * first): per-document-type defaults were deleted, so there is
      * nothing left to configure per type.

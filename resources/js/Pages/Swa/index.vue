@@ -1,14 +1,8 @@
 <script setup>
-import { ref } from 'vue';
-import { Head } from '@inertiajs/vue3';
+import { Head, Link } from '@inertiajs/vue3';
 import WorkforceLayout from '@/Layouts/WorkforceLayout.vue';
-import PersonalSwaModal from '@/Pages/Swa/Modal/PersonalSwaModal.vue';
-import EmployeeSwaModal from '@/Pages/Swa/Modal/EmployeeSwaModal.vue';
 
 defineOptions({ layout: WorkforceLayout });
-
-const showPersonalSwaModal = ref(false);
-const showEmployeeSwaModal = ref(false);
 </script>
 
 <template>
@@ -18,14 +12,13 @@ const showEmployeeSwaModal = ref(false);
     <div class="flex items-center justify-between mb-5 gap-4">
         <div>
             <h1 class="text-xl font-bold text-surface-800 dark:text-surface-50">SWA</h1>
-            <p class="text-sm text-surface-400 mt-0.5">Choose a submodule to open its base view.</p>
+            <p class="text-sm text-surface-400 mt-0.5">Choose a submodule to open its page.</p>
         </div>
     </div>
 
     <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        <button type="button"
-            class="ios-card p-5 text-left transition-all hover:-translate-y-0.5 hover:shadow-lg cursor-pointer"
-            @click="showPersonalSwaModal = true">
+        <Link :href="route('swa.personal')"
+            class="ios-card p-5 text-left transition-all hover:-translate-y-0.5 hover:shadow-lg cursor-pointer">
             <div class="flex items-start justify-between gap-4">
                 <div class="flex items-start gap-3 min-w-0">
                     <div
@@ -45,11 +38,10 @@ const showEmployeeSwaModal = ref(false);
 
                 <AppIcon name="ChevronRight" :size="18" class="text-surface-400 mt-1" />
             </div>
-        </button>
+        </Link>
 
-        <button type="button"
-            class="ios-card p-5 text-left transition-all hover:-translate-y-0.5 hover:shadow-lg cursor-pointer"
-            @click="showEmployeeSwaModal = true">
+        <Link :href="route('swa.employee')"
+            class="ios-card p-5 text-left transition-all hover:-translate-y-0.5 hover:shadow-lg cursor-pointer">
             <div class="flex items-start justify-between gap-4">
                 <div class="flex items-start gap-3 min-w-0">
                     <div
@@ -69,9 +61,6 @@ const showEmployeeSwaModal = ref(false);
 
                 <AppIcon name="ChevronRight" :size="18" class="text-surface-400 mt-1" />
             </div>
-        </button>
+        </Link>
     </div>
-
-    <PersonalSwaModal v-model:show="showPersonalSwaModal" />
-    <EmployeeSwaModal v-model:show="showEmployeeSwaModal" />
 </template>

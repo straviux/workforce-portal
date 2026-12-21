@@ -15,6 +15,11 @@
                 </div>
 
                 <div class="flex flex-wrap items-center justify-end gap-2">
+                    <div class="flex items-center gap-2">
+                        <label class="text-xs font-medium text-surface-500">Paper size</label>
+                        <Select v-model="paperSize" :options="PAPER_SIZE_OPTIONS" optionLabel="label"
+                            optionValue="value" class="w-48" />
+                    </div>
                     <Button label="Task Encoding" severity="success" outlined class="rounded"
                         size="small" :disabled="!subject" @click="openTaskDialog"><template #icon><AppIcon name="ListChecks" /></template></Button>
                     <Button label="Generate SWA" severity="info" outlined class="rounded"
@@ -500,7 +505,11 @@ const editingReportTaskRows = ref([]);
 // the saved report's signature block from the Offices module, so the
 // workspace never sends signatory fields of its own.
 const centralOffices = ref([]);
-const centralSignatoryDisplay = computed(() => resolveOfficeDisplay(officeHeads.value, centralOffices.value, props.subject?.office_of_assignment || props.subject?.office || null, 'swa'));
+// Personal SWA and Employee SWA have separate signatory titles in the
+// global Signatories configuration; the preview resolves the scope
+// from this workspace's type.
+const swaSignatoryScope = computed(() => props.moduleType === 'employee' ? 'employee_swa' : 'personal_swa');
+const centralSignatoryDisplay = computed(() => resolveOfficeDisplay(officeHeads.value, centralOffices.value, props.subject?.office_of_assignment || props.subject?.office || null, swaSignatoryScope.value));
 
 async function loadCentralOffices() {
     try {
@@ -510,11 +519,35 @@ async function loadCentralOffices() {
     }
 }
 const isHydratingReport = ref(false);
+// Paper size for the saved-report preview/print. A4 is the default;
+// the choice is remembered on this device only, and is a preview-time
+// choice, not something stored on the report.
+const PAPER_SIZE_OPTIONS = [
+    { label: 'A4 — 210 × 297 mm', value: 'a4' },
+    { label: 'Long — 8.5 × 13 in', value: 'long' },
+];
+const PAPER_SIZE_STORAGE_KEY = 'swa:paper-size';
+const paperSize = ref(loadPaperSize());
+
+function loadPaperSize() {
+    if (typeof window === 'undefined') return 'a4';
+
+    const stored = window.localStorage.getItem(PAPER_SIZE_STORAGE_KEY);
+
+    return PAPER_SIZE_OPTIONS.some((option) => option.value === stored) ? stored : 'a4';
+}
+
+watch(paperSize, (value) => {
+    if (typeof window !== 'undefined') {
+        window.localStorage.setItem(PAPER_SIZE_STORAGE_KEY, value);
+    }
+});
+
 const pdfPreview = reactive({
     show: false,
     html: '',
     title: '',
-    size: 'a4',
+    size: paperSize.value,
 });
 const generation = reactive({
     work_days: ['monday', 'tuesday', 'wednesday', 'thursday'],
@@ -815,8 +848,8 @@ async function openSavedReportPreview(report) {
         const bodyHtml = `<style>@page { margin: 8mm 8mm; } @media screen { body { padding: 8mm 8mm; font-family: Arial, Helvetica, sans-serif; } } @media print { body { padding: 0; font-family: Arial, Helvetica, sans-serif; } } ${swaReportTemplateCss}</style>${reportHtml}`;
 
         pdfPreview.title = title;
-        pdfPreview.size = 'long';
-        pdfPreview.html = buildHtmlDoc(bodyHtml, title, 'long');
+        pdfPreview.size = paperSize.value;
+        pdfPreview.html = buildHtmlDoc(bodyHtml, title, paperSize.value);
         pdfPreview.show = true;
     } catch (error) {
         toast.add({

@@ -22,14 +22,20 @@
  */
 import axios from 'axios';
 
-/** Document scopes a Part A title can render in, in display order. */
+/** Document scopes a Part A title can render in, in display order.
+ * SWA split into Personal and Employee: each SWA type has its own
+ * titles, configured in the global Signatories module. */
 export const TITLE_SCOPES = [
-    { value: 'swa', label: 'SWA' },
+    { value: 'personal_swa', label: 'Personal SWA' },
+    { value: 'employee_swa', label: 'Employee SWA' },
     { value: 'dtr', label: 'DTR' },
     { value: 'certification', label: 'Certification' },
     { value: 'cwa', label: 'CWA' },
     { value: 'payroll', label: 'Payroll' },
 ];
+
+/** Legacy scope from before the SWA split: covers both SWA types. */
+export const LEGACY_SWA_SCOPE = 'swa';
 
 export const ALL_TITLE_SCOPES = TITLE_SCOPES.map((scope) => scope.value);
 
@@ -41,7 +47,9 @@ export function toTitleList(value) {
     return titleTexts(normalizeTitleEntries(value));
 }
 
-/** Normalize stored titles to [{ text, scopes }]. Plain strings render everywhere. */
+/** Normalize stored titles to [{ text, scopes }]. Plain strings render everywhere.
+ * A legacy 'swa' scope expands to both SWA types, so titles saved
+ * before the split keep rendering in Personal and Employee SWA. */
 export function normalizeTitleEntries(value) {
     const list = Array.isArray(value) ? value : (value ? [value] : []);
 
@@ -52,9 +60,12 @@ export function normalizeTitleEntries(value) {
             }
 
             if (title && typeof title === 'object') {
-                const scopes = Array.isArray(title.scopes) && title.scopes.length
-                    ? title.scopes.filter((scope) => ALL_TITLE_SCOPES.includes(scope))
+                const rawScopes = Array.isArray(title.scopes) && title.scopes.length
+                    ? title.scopes.filter((scope) => ALL_TITLE_SCOPES.includes(scope) || scope === LEGACY_SWA_SCOPE)
                     : [...ALL_TITLE_SCOPES];
+                const scopes = rawScopes.includes(LEGACY_SWA_SCOPE)
+                    ? [...new Set([...rawScopes.filter((scope) => scope !== LEGACY_SWA_SCOPE), 'personal_swa', 'employee_swa'])]
+                    : rawScopes;
 
                 return { text: String(title.text ?? '').trim(), scopes };
             }
@@ -132,7 +143,7 @@ function flattenOffices(offices) {
 
 /**
  * Resolve one document office's display block for a document scope
- * ('swa', 'dtr', 'certification'; null = all titles).
+ * ('personal_swa', 'employee_swa', 'dtr', 'certification'; null = all titles).
  * Returns null, or { head, titles, underline, showDesignation, showOffice,
  * infoOrder }.
  */

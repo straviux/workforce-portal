@@ -257,8 +257,13 @@ class SwaService
         // Client-supplied signatory fields are ignored: the snapshot comes
         // from the Offices module (the subject office's assigned head,
         // else its main office's head), falling back to the first Part A
-        // office head.
-        $signatory = Office::resolveSnapshot(Office::effectiveOffice($subject), 'swa');
+        // office head. Titles are scoped per SWA type: Personal SWA and
+        // Employee SWA each read their own titles from the global
+        // Signatories configuration.
+        $signatory = Office::resolveSnapshot(
+            Office::effectiveOffice($subject),
+            Signatory::swaScopeForModuleType($moduleType),
+        );
 
         if ($signatory === null) {
             throw ValidationException::withMessages([
@@ -353,8 +358,13 @@ class SwaService
         // Client-supplied signatory fields are ignored: the snapshot comes
         // from the Offices module (the subject office's assigned head,
         // else its main office's head), falling back to the first Part A
-        // office head.
-        $signatory = Office::resolveSnapshot($report->subject ? Office::effectiveOffice($report->subject) : null, 'swa');
+        // office head. The title scope follows the report's own type, so
+        // a personal report re-saves with Personal SWA titles and an
+        // employee report with Employee SWA titles.
+        $signatory = Office::resolveSnapshot(
+            $report->subject ? Office::effectiveOffice($report->subject) : null,
+            Signatory::swaScopeForModuleType((string) $report->module_type),
+        );
 
         if ($signatory === null) {
             throw ValidationException::withMessages([

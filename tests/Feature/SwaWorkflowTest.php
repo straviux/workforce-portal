@@ -60,24 +60,23 @@ class SwaWorkflowTest extends TestCase
             'is_active' => true,
         ]);
 
+        // Signatory fields in the payload are ignored: the snapshot is
+        // frozen from the Offices module (the office head's titles, with
+        // fixed display flags), so the assertions below check the
+        // snapshot values, not the submitted ones.
         $this->actingAs($admin)
             ->postJson('/api/swa/personal/reports', $this->reportPayload([
                 '2026-04-01',
                 '2026-04-06',
                 '2026-04-07',
-            ], $officeHead->id, ['Program Manager'], [
-                'signatory_name_underline' => false,
-                'signatory_show_designation' => false,
-                'signatory_show_office' => true,
-                'signatory_info_order' => 'office_first',
             ]))
             ->assertCreated()
             ->assertJsonPath('data.module_type', 'personal')
             ->assertJsonPath('data.task_count', 5)
             ->assertJsonPath('data.signatory_name_underline', false)
-            ->assertJsonPath('data.signatory_show_designation', false)
+            ->assertJsonPath('data.signatory_show_designation', true)
             ->assertJsonPath('data.signatory_show_office', true)
-            ->assertJsonPath('data.signatory_info_order', 'office_first');
+            ->assertJsonPath('data.signatory_info_order', 'designation_first');
 
         $this->assertSame(5, SwaTask::query()->count());
         $this->assertDatabaseHas('swa_reports', [
@@ -91,11 +90,11 @@ class SwaWorkflowTest extends TestCase
         $this->assertSame(1, SwaReport::query()->count());
         $this->assertSame(5, SwaReportTask::query()->count());
         $this->assertSame(15, SwaReportTaskDailyValue::query()->count());
-        $this->assertSame(['Program Manager'], SwaReport::query()->value('signatory_titles'));
+        $this->assertSame(['Program Manager', 'Scholarship Coordinator'], SwaReport::query()->value('signatory_titles'));
         $this->assertFalse((bool) SwaReport::query()->value('signatory_name_underline'));
-        $this->assertFalse((bool) SwaReport::query()->value('signatory_show_designation'));
+        $this->assertTrue((bool) SwaReport::query()->value('signatory_show_designation'));
         $this->assertTrue((bool) SwaReport::query()->value('signatory_show_office'));
-        $this->assertSame('office_first', SwaReport::query()->value('signatory_info_order'));
+        $this->assertSame('designation_first', SwaReport::query()->value('signatory_info_order'));
         $this->assertDatabaseMissing('swa_report_task_daily_values', [
             'work_date' => '2026-04-02',
         ]);
@@ -139,6 +138,76 @@ class SwaWorkflowTest extends TestCase
         ]);
     }
 
+    public function test_personal_and_employee_swa_use_separate_signatory_titles(): void
+    {
+        /** @var User $admin */
+        $admin = User::factory()->createOne([
+            'username' => 'swa-scope-split',
+        ]);
+        $admin->assignRole('admin');
+
+        Signatory::query()->create([
+            'part' => 'A',
+            'name' => 'Ana Garcia',
+            'office' => 'Office of the Governor',
+            'title' => [
+                ['text' => 'Personal Manager', 'scopes' => ['personal_swa']],
+                ['text' => 'Employee Manager', 'scopes' => ['employee_swa']],
+                ['text' => 'Legacy Manager', 'scopes' => ['swa']],
+                ['text' => 'DTR Manager', 'scopes' => ['dtr']],
+            ],
+        ]);
+
+        $this->actingAs($admin)
+            ->putJson('/api/swa/personal/tasks', ['tasks' => $this->taskPayload()])
+            ->assertOk();
+
+        $personalResponse = $this->actingAs($admin)
+            ->postJson('/api/swa/personal/reports', $this->reportPayload())
+            ->assertCreated()
+            ->assertJsonPath('data.module_type', 'personal');
+
+        $personalReport = SwaReport::query()->findOrFail($personalResponse->json('data.id'));
+        $this->assertSame(['Personal Manager', 'Legacy Manager'], $personalReport->signatory_titles);
+
+        // Re-saving the personal report keeps the Personal SWA titles.
+        $this->actingAs($admin)
+            ->putJson("/api/swa/personal/reports/{$personalReport->id}", [
+                'period_start_date' => '2026-04-06',
+                'period_end_date' => '2026-04-08',
+                'work_days' => ['monday', 'tuesday', 'wednesday'],
+                'draft_rows' => $this->reportPayload(['2026-04-06', '2026-04-07', '2026-04-08'])['draft_rows'],
+            ])
+            ->assertOk();
+
+        $this->assertSame(
+            ['Personal Manager', 'Legacy Manager'],
+            SwaReport::query()->findOrFail($personalReport->id)->signatory_titles,
+        );
+
+        $employee = Employee::query()->create([
+            'employee_no' => 'EMP-003',
+            'first_name' => 'Maria',
+            'last_name' => 'Santos',
+            'office' => 'HRMO',
+            'designation' => 'Administrative Aide VI',
+            'employee_type' => 'contract_of_service',
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($admin)
+            ->putJson("/api/swa/employees/{$employee->id}/tasks", ['tasks' => $this->taskPayload()])
+            ->assertOk();
+
+        $employeeResponse = $this->actingAs($admin)
+            ->postJson("/api/swa/employees/{$employee->id}/reports", $this->reportPayload())
+            ->assertCreated()
+            ->assertJsonPath('data.module_type', 'employee');
+
+        $employeeReport = SwaReport::query()->findOrFail($employeeResponse->json('data.id'));
+        $this->assertSame(['Employee Manager', 'Legacy Manager'], $employeeReport->signatory_titles);
+    }
+
     public function test_admin_can_update_and_delete_personal_swa(): void
     {
         /** @var User $admin */
@@ -163,12 +232,6 @@ class SwaWorkflowTest extends TestCase
             ->putJson("/api/swa/personal/reports/{$reportId}", [
                 'period_start_date' => '2026-04-06',
                 'period_end_date' => '2026-04-08',
-                'office_head_id' => $officeHead->id,
-                'signatory_titles' => ['Scholarship Coordinator'],
-                'signatory_name_underline' => true,
-                'signatory_show_designation' => true,
-                'signatory_show_office' => false,
-                'signatory_info_order' => 'office_first',
                 'work_days' => ['monday', 'tuesday', 'wednesday'],
                 'draft_rows' => $this->reportPayload(['2026-04-06', '2026-04-07', '2026-04-08'], $officeHead->id)['draft_rows'],
             ])
@@ -176,20 +239,23 @@ class SwaWorkflowTest extends TestCase
             ->assertJsonPath('data.id', $reportId)
             ->assertJsonPath('data.period_start_date', '2026-04-06')
             ->assertJsonPath('data.period_end_date', '2026-04-08')
-            ->assertJsonPath('data.signatory_name_underline', true)
-            ->assertJsonPath('data.signatory_show_office', false)
-            ->assertJsonPath('data.signatory_info_order', 'office_first');
+            ->assertJsonPath('data.signatory_name_underline', false)
+            ->assertJsonPath('data.signatory_show_designation', true)
+            ->assertJsonPath('data.signatory_show_office', true)
+            ->assertJsonPath('data.signatory_info_order', 'designation_first');
 
         $report = SwaReport::query()->findOrFail($reportId);
 
         $this->assertSame('2026-04-06', $report->period_start_date?->toDateString());
         $this->assertSame('2026-04-08', $report->period_end_date?->toDateString());
         $this->assertSame(['monday', 'tuesday', 'wednesday'], $report->work_days);
-        $this->assertSame(['Scholarship Coordinator'], $report->signatory_titles);
-        $this->assertTrue($report->signatory_name_underline);
+        // Re-saving re-freezes the snapshot from the office head (both of
+        // its plain titles), with the fixed display flags.
+        $this->assertSame(['Program Manager', 'Scholarship Coordinator'], $report->signatory_titles);
+        $this->assertFalse($report->signatory_name_underline);
         $this->assertTrue($report->signatory_show_designation);
-        $this->assertFalse($report->signatory_show_office);
-        $this->assertSame('office_first', $report->signatory_info_order);
+        $this->assertTrue($report->signatory_show_office);
+        $this->assertSame('designation_first', $report->signatory_info_order);
         $this->assertSame(15, SwaReportTaskDailyValue::query()->count());
         $this->assertDatabaseMissing('swa_report_task_daily_values', [
             'work_date' => '2026-04-01',
@@ -237,8 +303,6 @@ class SwaWorkflowTest extends TestCase
             ->putJson("/api/swa/employees/{$employee->id}/reports/{$reportId}", [
                 'period_start_date' => '2026-04-06',
                 'period_end_date' => '2026-04-08',
-                'office_head_id' => $officeHead->id,
-                'signatory_titles' => ['Scholarship Coordinator'],
                 'work_days' => ['monday', 'tuesday', 'wednesday'],
                 'draft_rows' => $this->reportPayload(['2026-04-06', '2026-04-07', '2026-04-08'], $officeHead->id)['draft_rows'],
             ])
@@ -247,7 +311,9 @@ class SwaWorkflowTest extends TestCase
             ->assertJsonPath('data.period_start_date', '2026-04-06');
 
         $employeeReport = SwaReport::query()->findOrFail($reportId);
-        $this->assertSame(['Scholarship Coordinator'], $employeeReport->signatory_titles);
+        // Re-saving re-freezes the snapshot from the office head (both of
+        // its plain titles), not the titles submitted with the request.
+        $this->assertSame(['Program Manager', 'Scholarship Coordinator'], $employeeReport->signatory_titles);
 
         $this->actingAs($admin)
             ->deleteJson("/api/swa/employees/{$employee->id}/reports/{$reportId}")
