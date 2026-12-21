@@ -1,74 +1,76 @@
 .swa-sheet {
-	width: 194mm;
-	max-width: 100%;
-	margin: 0 auto;
-	background: #ffffff;
-	color: #111827;
-	font-family: Arial, Helvetica, sans-serif;
-	padding: 12px 14px 10px;
+    width: 194mm;
+    max-width: 100%;
+    margin: 0 auto;
+    background: #ffffff;
+    color: #111827;
+    font-family: Arial, Helvetica, sans-serif;
+    padding: 12px 14px 10px;
 }
 
 .swa-sheet__header {
-	text-align: center;
-	margin-bottom: 12px;
+    text-align: center;
+    margin-bottom: 12px;
 }
 
 .swa-sheet__header-logos {
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	gap: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
 }
 
 .swa-sheet__header-logos--stacked {
-	flex-direction: column;
+    flex-direction: column;
 }
 
 .swa-sheet__header-text {
-	/* flex: 1 removed so logos stay close to header text */
+    /* flex: 1 removed so logos stay close to header text */
 }
 
 .swa-sheet__logo {
-	width: 70px;
-	height: 70px;
-	object-fit: contain;
-	flex-shrink: 0;
+    width: 70px;
+    height: 70px;
+    object-fit: contain;
+    flex-shrink: 0;
 }
 
 .swa-sheet__line {
-	font-size: 12px;
-	line-height: 1.25;
+    font-size: 12px;
+    line-height: 1.25;
 }
 
 .swa-sheet__line--title,
 .swa-sheet__line--name {
-	font-weight: 700;
+    font-weight: 700;
 }
 
 .swa-sheet__line--designation,
 .swa-sheet__line--period {
-	font-size: 11px;
+    font-size: 11px;
 }
 
 .swa-layout-table {
-	width: 90%;
-	border-collapse: collapse;
-	table-layout: fixed;
-	font-size: 11px;
-	margin: 0 auto;
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    font-size: 11px;
+    margin: 0 auto;
 }
 
 .swa-layout-table th,
 .swa-layout-table td {
-	border: 1px solid #111827;
+    border: 1px solid #111827;
 }
+/* Keep the rows compact so a full 31-day report and its signatories fit on
+ * the same A4 page. */
 .swa-layout-table td {
-	height: 24px;
+    height: 26px;
 }
 
 /* Slanted task headers, matching the SWA paper form.
  *
- * The header band height is set per report (with a 116px minimum) so rotated
+ * The header band height is set per report (with a 100px minimum) so rotated
  * task titles never run out of the top of the frame. Each task column's left
  * edge is a diagonal rule running from the bottom-left to the top-right of
  * its column; the rules are shared cell boundaries, so neighbouring cells do
@@ -82,192 +84,192 @@
  * clipped to the table so the rules cannot poke out past the outer border.
  */
 .swa-layout-table {
-	overflow: hidden;
+    overflow: hidden;
 }
 
 .swa-layout-table thead th {
-	border: none;
-	height: var(--swa-header-height, 116px);
-	vertical-align: bottom;
+    border: none;
+    height: var(--swa-header-height, 96px);
+    vertical-align: bottom;
 }
 
 .swa-layout-table thead .swa-date-header-cell {
-	position: relative;
-	width: 40pt;
-	padding: 0;
-	text-align: center;
-	border-top: 1px solid #111827;
-	border-bottom: 1px solid #111827;
-	border-left: 1px solid #111827;
+    position: relative;
+    width: 40pt;
+    padding: 0;
+    text-align: center;
+    border-top: 1px solid #111827;
+    border-bottom: 1px solid #111827;
+    border-left: 1px solid #111827;
 }
 
 .swa-date-header-cell__text {
-	position: absolute;
-	left: 26px;
-	top: calc(var(--swa-header-height, 116px) - 40px);
-	display: block;
-	transform: rotate(calc(-1 * var(--swa-slant-angle, 46deg)));
-	transform-origin: left bottom;
-	font-size: 10pt;
-	line-height: 1.15;
-	font-weight: 700;
-	white-space: nowrap;
+    position: absolute;
+    left: 26px;
+    top: calc(var(--swa-header-height, 100px) - 40px);
+    display: block;
+    transform: rotate(calc(-1 * var(--swa-slant-angle, 46deg)));
+    transform-origin: left bottom;
+    font-size: 10pt;
+    line-height: 1.15;
+    font-weight: 700;
+    white-space: nowrap;
 }
 
 .swa-layout-table thead .swa-task-header {
-	position: relative;
-	padding: 0;
-	border-top: 1px solid #111827;
-	border-bottom: 1px solid #111827;
+    position: relative;
+    padding: 0;
+    border-top: 1px solid #111827;
+    border-bottom: 1px solid #111827;
 }
 
 .swa-layout-table thead .swa-task-header--trailing {
-	border-right: 1px solid #111827;
+    border-right: 1px solid #111827;
 }
 
 .swa-task-header__divider {
-	position: absolute;
-	left: 0;
-	bottom: 0;
-	width: var(--swa-divider-length, 139px);
-	height: 0;
-	border-top: 1px solid #111827;
-	transform: rotate(calc(-1 * var(--swa-slant-angle, 46deg)));
-	transform-origin: left bottom;
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: var(--swa-divider-length, 139px);
+    height: 0;
+    border-top: 1px solid #111827;
+    transform: rotate(calc(-1 * var(--swa-slant-angle, 46deg)));
+    transform-origin: left bottom;
 }
 
 .swa-task-header__text {
-	position: absolute;
-	left: 50px;
-	bottom: 0;
-	display: block;
-	width: 132px;
-	padding: 0 6px 8px;
-	white-space: normal;
-	overflow-wrap: anywhere;
-	word-break: break-word;
-	hyphens: auto;
-	transform: rotate(calc(-1 * var(--swa-slant-angle, 46deg)));
-	transform-origin: left bottom;
-	font-size: 7pt;
-	line-height: 1.15;
-	text-align: left;
-	font-weight: 700;
+    position: absolute;
+    left: 50px;
+    bottom: 0;
+    display: block;
+    width: 112px;
+    padding: 0 2px 2px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+    hyphens: auto;
+    transform: rotate(calc(-1 * var(--swa-slant-angle, 46deg)));
+    transform-origin: left bottom;
+    font-size: 7pt;
+    line-height: 1.15;
+    text-align: left;
+    font-weight: 700;
 }
 
 .swa-date-cell {
-	width: 52px;
-	text-align: center;
-	font-weight: 700;
+    width: 52px;
+    text-align: center;
+    font-weight: 700;
 }
 
 .swa-special-row {
-	text-align: center;
-	font-weight: 700;
-	letter-spacing: 0.08em;
+    text-align: center;
+    font-weight: 700;
+    letter-spacing: 0.08em;
 }
 
 .swa-value-cell {
-	text-align: center;
+    text-align: center;
 }
 
 .swa-value-input {
-	width: 100%;
-	min-width: 56px;
-	border: none;
-	background: transparent;
-	text-align: center;
-	font-size: 12px;
-	outline: none;
+    width: 100%;
+    min-width: 56px;
+    border: none;
+    background: transparent;
+    text-align: center;
+    font-size: 12px;
+    outline: none;
 }
 
 .swa-value-text {
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	width: 100%;
-	min-height: 20px;
-	font-size: 12px;
-	font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 20px;
+    font-size: 12px;
+    font-weight: 600;
 }
 
 .swa-mark-btn {
-	width: 100%;
-	min-height: 20px;
-	border: none;
-	background: transparent;
-	font-size: 15px;
-	font-weight: 700;
-	line-height: 1;
+    width: 100%;
+    min-height: 20px;
+    border: none;
+    background: transparent;
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1;
 }
 
 .swa-value-input:disabled,
 .swa-mark-btn:disabled {
-	color: #111827;
-	opacity: 1;
+    color: #111827;
+    opacity: 1;
 }
 
 .swa-attestation {
-	width: 90%;
-	margin: 0 auto !important;
-	text-indent: 36px;
-	margin-top: 22px !important;
-	padding: 0 32px;
-	font-size: 9pt;
-	line-height: 1.25;
-	text-align: justify;
+    width: 100%;
+    margin: 0 auto !important;
+    text-indent: 36px;
+    margin-top: 12px !important;
+    padding: 0 32px;
+    font-size: 9pt;
+    line-height: 1.25;
+    text-align: justify;
 }
 
 .swa-signatures {
-	width: 90%;
-	margin: 0 auto;
-	display: grid;
-	grid-template-columns: 1fr 1fr;
-	gap: 56px;
-	margin-top: 18px;
+    width: 100%;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 56px;
+    margin-top: 22px;
 }
 
 .swa-signature-label {
-	font-size: 12px;
-	margin-bottom: 42px !important;
+    font-size: 12px;
+    margin-bottom: 32px !important;
 }
 
 .swa-signature-line {
-	min-height: 20px;
-	border-bottom: 1px solid #111827;
-	padding-bottom: 4px;
-	text-align: center;
-	font-size: 12px;
-	font-weight: 700;
+    min-height: 20px;
+    border-bottom: 1px solid #111827;
+    padding-bottom: 4px;
+    text-align: center;
+    font-size: 12px;
+    font-weight: 700;
 }
 
 .swa-signature-line--plain {
-	border-bottom: none;
-	padding-bottom: 0;
+    border-bottom: none;
+    padding-bottom: 0;
 }
 
 .swa-signature-title {
-	margin-top: 4px;
-	text-align: center;
-	font-size: 11px;
+    margin-top: 4px;
+    text-align: center;
+    font-size: 11px;
 }
 
 .swa-signature-title + .swa-signature-title {
-	margin-top: 2px;
+    margin-top: 2px;
 }
 
 .swa-revision-table {
-	width: 82%;
-	margin-top: 28px;
-	border-collapse: collapse;
-	font-size: 10px;
-	position: absolute;
-	left: 50%;
-	transform: translate(-50%, -50%);
-	bottom: 5pt;
+    width: 82%;
+    margin-top: 28px;
+    border-collapse: collapse;
+    font-size: 10px;
+    position: absolute;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    bottom: 3pt;
 }
 
 .swa-revision-table td {
-	border: 1px solid #111827;
-	padding: 2px 6px;
+    border: 1px solid #111827;
+    padding: 2px 6px;
 }
