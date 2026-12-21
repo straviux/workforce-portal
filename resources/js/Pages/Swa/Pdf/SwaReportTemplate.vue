@@ -221,6 +221,7 @@
 
 <script setup>
 import { computed } from 'vue';
+import yakapLogoDataUri from '@/assets/yakap-logo.js';
 
 const props = defineProps({
     draftRows: { type: Array, default: () => [] },
@@ -242,7 +243,7 @@ const props = defineProps({
 });
 
 const pgpLogoUrl = '/images/pgp-logo.svg';
-const yakapLogoUrl = '/images/yakap-logo.png';
+const yakapLogoUrl = yakapLogoDataUri;
 
 // The YAKAP (scholarship program) logo only applies to Scholarship Program reports.
 // Other offices show just the PGP logo, stacked above the header text instead of beside it.
