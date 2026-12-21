@@ -261,17 +261,19 @@ function findTaskBySortOrder(sortOrder) {
 // Slanted-header sizing (45 degrees, same geometry as the CSS below).
 // This template is rendered to a static HTML string for printing, so the
 // header height cannot be measured from the DOM: it is estimated from the
-// title text instead, using deliberately conservative metrics (fewer chars
-// per line and a wider average char than 7pt bold Arial really needs) so a
-// tall title yields a taller header rather than text spilling past the frame.
-// A title rotated -45deg occupies a vertical extent of
-// (block width + block height) * sin(45deg); the tallest of the 5 titles wins.
-const TASK_HEADER_TITLE_MAX_WIDTH_PX = 106;
-const TASK_HEADER_CHARS_PER_LINE = 19;
-const TASK_HEADER_AVG_CHAR_WIDTH_PX = 5.5;
-const TASK_HEADER_LINE_HEIGHT_PX = 11;
+// title text instead. The metrics match the 8pt bold Arial the CSS renders
+// in its 125px-wide box (22 chars per line, ~5.4px per char, 12.27px line
+// height). The box is wide enough that each title's natural two-line break
+// fits on one line, so the labels keep the target's two-line shape instead
+// of splitting into three. A title rotated -45deg occupies a vertical
+// extent of (block width + block height) * sin(45deg); the tallest of the
+// 5 titles wins.
+const TASK_HEADER_TITLE_MAX_WIDTH_PX = 125;
+const TASK_HEADER_CHARS_PER_LINE = 22;
+const TASK_HEADER_AVG_CHAR_WIDTH_PX = 5.4;
+const TASK_HEADER_LINE_HEIGHT_PX = 12.27;
 const TASK_HEADER_CLEARANCE_PX = 10;
-const TASK_HEADER_MIN_HEIGHT_PX = 76;
+const TASK_HEADER_MIN_HEIGHT_PX = 86;
 
 const headerHeightPx = computed(() => {
     const titles = [task1.value, task2.value, task3.value, task4.value, task5.value]

@@ -126,15 +126,15 @@
 	left: 6px;
 	bottom: 3px;
 	display: block;
-	width: 106px;
-	max-width: 106px;
+	width: 125px;
+	max-width: 125px;
 	white-space: normal;
 	overflow-wrap: anywhere;
 	word-break: break-word;
 	hyphens: auto;
 	transform: rotate(-45deg);
 	transform-origin: left bottom;
-	font-size: 7pt;
+	font-size: 8pt;
 	line-height: 1.15;
 	text-align: left;
 	font-weight: 700;
