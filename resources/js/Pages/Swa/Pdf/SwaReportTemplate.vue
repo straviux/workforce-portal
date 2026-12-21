@@ -21,7 +21,12 @@
         <table class="swa-layout-table">
             <thead>
                 <tr class="swa-header-row"
-                    :style="{ '--swa-header-height': `${headerHeightPx}px`, height: `${headerHeightPx}px` }">
+                    :style="{
+                        '--swa-header-height': `${headerHeightPx}px`,
+                        '--swa-divider-length': `${headerDividerLengthPx}px`,
+                        '--swa-slant-angle': `${headerSlantAngleDeg}deg`,
+                        height: `${headerHeightPx}px`,
+                    }">
                     <th class="swa-date-header-cell">
                         <span class="swa-date-header-cell__text">DATE</span>
                     </th>
@@ -258,22 +263,25 @@ function findTaskBySortOrder(sortOrder) {
     return props.draftRows.find((task) => task.sort_order === sortOrder) ?? null;
 }
 
-// Slanted-header sizing (45 degrees, same geometry as the CSS below).
-// This template is rendered to a static HTML string for printing, so the
-// header height cannot be measured from the DOM: it is estimated from the
-// title text instead. The metrics match the 8pt bold Arial the CSS renders
-// in its 125px-wide box (22 chars per line, ~5.4px per char, 12.27px line
-// height). The box is wide enough that each title's natural two-line break
-// fits on one line, so the labels keep the target's two-line shape instead
-// of splitting into three. A title rotated -45deg occupies a vertical
-// extent of (block width + block height) * sin(45deg); the tallest of the
-// 5 titles wins.
-const TASK_HEADER_TITLE_MAX_WIDTH_PX = 125;
+// Slanted-header sizing. The header's diagonal rules and labels share one
+// slant angle, so each rule runs from the bottom-left to the top-right of its
+// column. Because this template is rendered to a static HTML string for
+// printing, the height cannot be measured from the DOM: estimate it from the
+// wrapped label text so longer title lines get a taller band instead of
+// spilling past the top border. The CSS label box keeps the text inset from
+// the frame with padding on the right and bottom. The tallest of the five
+// labels wins.
+const TASK_HEADER_TITLE_MAX_WIDTH_PX = 120;
 const TASK_HEADER_CHARS_PER_LINE = 22;
-const TASK_HEADER_AVG_CHAR_WIDTH_PX = 5.4;
-const TASK_HEADER_LINE_HEIGHT_PX = 12.27;
-const TASK_HEADER_CLEARANCE_PX = 10;
-const TASK_HEADER_MIN_HEIGHT_PX = 86;
+const TASK_HEADER_AVG_CHAR_WIDTH_PX = 5;
+const TASK_HEADER_LINE_HEIGHT_PX = 10.73;
+const TASK_HEADER_CLEARANCE_PX = 18;
+const TASK_HEADER_MIN_HEIGHT_PX = 116;
+
+// Task columns in the printed 194mm sheet are ~96.7px wide once the 40pt
+// DATE column is taken out of the table's 90% width. This is only used to
+// derive the diagonal angle and rule length from the header height.
+const TASK_HEADER_COLUMN_WIDTH_PX = 96.7;
 
 const headerHeightPx = computed(() => {
     const titles = [task1.value, task2.value, task3.value, task4.value, task5.value]
@@ -281,6 +289,14 @@ const headerHeightPx = computed(() => {
 
     return Math.max(TASK_HEADER_MIN_HEIGHT_PX, ...titles.map(estimateSlantedTitleHeight));
 });
+
+const headerSlantAngleDeg = computed(
+    () => Math.atan2(headerHeightPx.value, TASK_HEADER_COLUMN_WIDTH_PX) * (180 / Math.PI),
+);
+
+const headerDividerLengthPx = computed(
+    () => Math.hypot(headerHeightPx.value, TASK_HEADER_COLUMN_WIDTH_PX),
+);
 
 function estimateSlantedTitleHeight(title) {
     const lines = wrapSlantedTitle(String(title ?? '').trim());
@@ -295,10 +311,30 @@ function estimateSlantedTitleHeight(title) {
     );
     const blockHeightPx = lines.length * TASK_HEADER_LINE_HEIGHT_PX;
 
-    return Math.ceil((blockWidthPx + blockHeightPx) * Math.SQRT1_2 + TASK_HEADER_CLEARANCE_PX);
+    // The slant angle depends on the band height, and the band height depends
+    // on the rotated block's extent (width * sin + height * cos). Iterate a
+    // few times from the 46deg estimate until both agree.
+    let heightPx = Math.max(
+        TASK_HEADER_MIN_HEIGHT_PX,
+        Math.ceil((blockWidthPx + blockHeightPx) * Math.SQRT1_2 + TASK_HEADER_CLEARANCE_PX),
+    );
+
+    for (let pass = 0; pass < 3; pass += 1) {
+        const angle = Math.atan2(heightPx, TASK_HEADER_COLUMN_WIDTH_PX);
+        heightPx = Math.max(
+            TASK_HEADER_MIN_HEIGHT_PX,
+            Math.ceil(
+                blockWidthPx * Math.sin(angle)
+                + blockHeightPx * Math.cos(angle)
+                + TASK_HEADER_CLEARANCE_PX,
+            ),
+        );
+    }
+
+    return heightPx;
 }
 
-// Greedy word wrap mirroring the CSS text box (106px wide, hyphenation and
+// Greedy word wrap mirroring the CSS label box (120px wide; hyphenation and
 // anywhere-breaking can only shorten lines, so this overestimates, never under).
 function wrapSlantedTitle(text) {
     if (!text) {

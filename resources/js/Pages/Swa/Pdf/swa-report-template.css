@@ -66,28 +66,35 @@
 	height: 24px;
 }
 
-/* Slanted task headers: true parallelogram cells at 45 degrees.
+/* Slanted task headers, matching the SWA paper form.
  *
- * Geometry: each task column's left boundary is ONE shared diagonal divider
- * (bottom-left corner of the cell rising to the top edge one header-height
- * to the right), so neighbouring cells share a divider instead of drawing
- * two parallel lines. The region between two adjacent dividers, capped by
- * the straight top and bottom frame borders, is the parallelogram cell.
- * The row height comes from the --swa-header-height variable set inline on
- * the header row (estimated from the tallest title in the component); the
- * divider length is header-height * sqrt(2) so it spans exactly that height
- * at 45 degrees. Dividers use a border, not a background, so they print
- * even when background graphics are off. The DATE column stays a plain
- * rectangle with a horizontal label; its right edge is the first divider,
- * and the trailing empty column closes the rectangular outer frame. */
+ * The header band height is set per report (with a 116px minimum) so rotated
+ * task titles never run out of the top of the frame. Each task column's left
+ * edge is a diagonal rule running from the bottom-left to the top-right of
+ * its column; the rules are shared cell boundaries, so neighbouring cells do
+ * not draw parallel lines. The component supplies the band height, the
+ * corner-to-corner rule length and the slant angle, so the rules and labels
+ * stay aligned for any height. Rules use borders rather than backgrounds so
+ * they print even when background graphics are off.
+ *
+ * The DATE label and task labels are rotated into their respective wedges;
+ * the trailing empty column closes the rectangular outer frame. Overflow is
+ * clipped to the table so the rules cannot poke out past the outer border.
+ */
+.swa-layout-table {
+	overflow: hidden;
+}
+
 .swa-layout-table thead th {
 	border: none;
+	height: var(--swa-header-height, 116px);
 	vertical-align: bottom;
 }
 
 .swa-layout-table thead .swa-date-header-cell {
+	position: relative;
 	width: 40pt;
-	padding: 0 2px 4px;
+	padding: 0;
 	text-align: center;
 	border-top: 1px solid #111827;
 	border-bottom: 1px solid #111827;
@@ -95,8 +102,16 @@
 }
 
 .swa-date-header-cell__text {
+	position: absolute;
+	left: 26px;
+	top: calc(var(--swa-header-height, 116px) - 40px);
+	display: block;
+	transform: rotate(calc(-1 * var(--swa-slant-angle, 46deg)));
+	transform-origin: left bottom;
 	font-size: 10pt;
+	line-height: 1.15;
 	font-weight: 700;
+	white-space: nowrap;
 }
 
 .swa-layout-table thead .swa-task-header {
@@ -114,27 +129,27 @@
 	position: absolute;
 	left: 0;
 	bottom: 0;
-	width: 0;
-	height: calc(var(--swa-header-height, 100px) * 1.4142);
-	border-left: 1px solid #111827;
-	transform: rotate(45deg);
+	width: var(--swa-divider-length, 139px);
+	height: 0;
+	border-top: 1px solid #111827;
+	transform: rotate(calc(-1 * var(--swa-slant-angle, 46deg)));
 	transform-origin: left bottom;
 }
 
 .swa-task-header__text {
 	position: absolute;
-	left: 6px;
-	bottom: 3px;
+	left: 50px;
+	bottom: 0;
 	display: block;
-	width: 125px;
-	max-width: 125px;
+	width: 132px;
+	padding: 0 6px 8px;
 	white-space: normal;
 	overflow-wrap: anywhere;
 	word-break: break-word;
 	hyphens: auto;
-	transform: rotate(-45deg);
+	transform: rotate(calc(-1 * var(--swa-slant-angle, 46deg)));
 	transform-origin: left bottom;
-	font-size: 8pt;
+	font-size: 7pt;
 	line-height: 1.15;
 	text-align: left;
 	font-weight: 700;
