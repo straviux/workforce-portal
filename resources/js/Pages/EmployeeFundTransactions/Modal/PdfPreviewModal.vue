@@ -55,7 +55,16 @@
                         </button>
                     </div>
                     <div class="flex items-center gap-2">
-                        <span class="text-xs text-gray-400 dark:text-gray-500 hidden sm:block">{{ paperLabel }}</span>
+                        <template v-if="paperSizeOptions.length">
+                            <label class="text-xs font-medium text-gray-600 dark:text-gray-400">Paper size</label>
+                            <select :value="paperSize" @change="emit('update:paper-size', $event.target.value)"
+                                class="h-7 px-2 rounded-xl bg-white dark:bg-[#2a3040] border border-[#e5e5ea] dark:border-white/10 text-xs text-gray-600 dark:text-gray-300">
+                                <option v-for="option in paperSizeOptions" :key="option.value" :value="option.value">
+                                    {{ option.label }}
+                                </option>
+                            </select>
+                        </template>
+                        <span v-else class="text-xs text-gray-400 dark:text-gray-500 hidden sm:block">{{ paperLabel }}</span>
                     </div>
                 </div>
 
@@ -89,11 +98,15 @@ const props = defineProps({
         validator: (v) => Object.keys(PAPER_SIZES).includes(v),
     },
     title: { type: String, default: 'Document Preview' },
+    /** Paper-size options for the in-preview picker. When provided, the toolbar
+        shows a size selector instead of the static paper label; callers that
+        pass none keep the label. */
+    paperSizeOptions: { type: Array, default: () => [] },
     /** Optional Excel export handler */
     onExcel: { type: Function, default: null },
 });
 
-const emit = defineEmits(['update:show']);
+const emit = defineEmits(['update:show', 'update:paper-size']);
 
 // ── Paper dimensions ───────────────────────────────────────────────────
 const paperDims = computed(() => PAPER_SIZES[props.paperSize] ?? PAPER_SIZES.a4);

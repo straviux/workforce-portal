@@ -15,11 +15,6 @@
                 </div>
 
                 <div class="flex flex-wrap items-center justify-end gap-2">
-                    <div class="flex items-center gap-2">
-                        <label class="text-xs font-medium text-surface-500">Paper size</label>
-                        <Select v-model="paperSize" :options="PAPER_SIZE_OPTIONS" optionLabel="label"
-                            optionValue="value" class="w-48" />
-                    </div>
                     <Button label="Task Encoding" severity="success" outlined class="rounded"
                         size="small" :disabled="!subject" @click="openTaskDialog"><template #icon><AppIcon name="ListChecks" /></template></Button>
                     <Button label="Generate SWA" severity="info" outlined class="rounded"
@@ -367,6 +362,7 @@
         </Dialog>
 
         <PdfPreviewModal v-model:show="pdfPreview.show" :html-doc="pdfPreview.html" :paper-size="pdfPreview.size"
+            :paper-size-options="PAPER_SIZE_OPTIONS" @update:paper-size="onPreviewPaperSizeChange"
             :title="pdfPreview.title" />
 
     </div>
@@ -546,9 +542,23 @@ watch(paperSize, (value) => {
     }
 });
 
+// Paper size picked inside the preview: remember the choice (the paperSize
+// watcher persists it) and rebuild the preview document at the new size.
+function onPreviewPaperSizeChange(size) {
+    if (!PAPER_SIZE_OPTIONS.some((option) => option.value === size)) return;
+    if (!pdfPreview.bodyHtml) return;
+
+    paperSize.value = size;
+    pdfPreview.size = size;
+    pdfPreview.html = buildHtmlDoc(pdfPreview.bodyHtml, pdfPreview.title, size);
+}
+
 const pdfPreview = reactive({
     show: false,
     html: '',
+    // Kept so a paper-size change inside the preview can rebuild the
+    // document at the new size without re-fetching the report.
+    bodyHtml: '',
     title: '',
     size: paperSize.value,
 });
@@ -851,6 +861,7 @@ async function openSavedReportPreview(report) {
         const bodyHtml = `<style>@page { margin: 8mm 8mm; } @media screen { body { padding: 8mm 8mm; font-family: Arial, Helvetica, sans-serif; } } @media print { body { padding: 0; font-family: Arial, Helvetica, sans-serif; } } ${swaReportTemplateCss}</style>${reportHtml}`;
 
         pdfPreview.title = title;
+        pdfPreview.bodyHtml = bodyHtml;
         pdfPreview.size = paperSize.value;
         pdfPreview.html = buildHtmlDoc(bodyHtml, title, paperSize.value);
         pdfPreview.show = true;
