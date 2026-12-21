@@ -52,10 +52,10 @@
                         </div>
 
                         <div class="flex items-center gap-2 flex-wrap">
-                            <Button severity="secondary" text rounded size="small"
-                                @click="(e) => openRowMenu(e, report)"><template #icon><AppIcon name="EllipsisVertical" /></template></Button>
                             <Tag :value="`${report.task_count} tasks`" severity="secondary" />
                             <Tag :value="formatCreatedAt(report.created_at)" severity="info" />
+                            <Button label="Actions" severity="secondary" text rounded size="small"
+                                @click="(e) => openRowMenu(e, report)"><template #icon><AppIcon name="Settings2" /></template></Button>
                         </div>
                     </div>
                 </div>
