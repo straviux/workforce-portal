@@ -5,6 +5,7 @@
     "scripts": {
         "build": "vite build",
         "dev": "vite",
+        "prepare-deploy": "node scripts/prepare-deploy.mjs",
         "startlocal": "concurrently \"npm run dev\" \"php artisan serve --port=8002\""
     },
     "devDependencies": {
