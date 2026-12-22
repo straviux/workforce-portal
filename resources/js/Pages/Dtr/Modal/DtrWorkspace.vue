@@ -22,7 +22,7 @@
                 <div v-if="reports.length" class="space-y-3">
                     <div v-for="report in reports" :key="report.id"
                         class="rounded-2xl border border-surface-200 dark:border-surface-800 px-4 py-3 flex items-start justify-between gap-3 flex-wrap">
-                        <div>
+                        <div class="flex-1 min-w-0">
                             <p class="text-sm font-medium text-surface-800 dark:text-surface-100">
                                 {{ formatReportRange(report) }}
                             </p>
@@ -33,11 +33,14 @@
                             </p>
                         </div>
 
-                        <div class="flex items-center gap-2 flex-wrap">
-                            <Button severity="secondary" text rounded size="small"
-                                @click="(e) => openRowMenu(e, report)"><template #icon><AppIcon name="EllipsisVertical" /></template></Button>
+                        <div class="flex items-center gap-2 flex-wrap flex-shrink-0">
                             <Tag :value="`${report.day_count} days`" severity="secondary" />
                             <Tag :value="formatCreatedAt(report.created_at)" severity="info" />
+                        </div>
+
+                        <div class="flex-1 flex justify-end">
+                            <Button label="Actions" severity="secondary" text rounded size="small"
+                                @click="(e) => openRowMenu(e, report)"><template #icon><AppIcon name="Settings2" /></template></Button>
                         </div>
                     </div>
                 </div>
