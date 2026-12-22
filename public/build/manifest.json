@@ -63,8 +63,8 @@
       "assets/PdfPreviewModal-CdGfnyCG.css"
     ]
   },
-  "_SwaReportTemplate-BJBXPP2N.js": {
-    "file": "assets/SwaReportTemplate-BJBXPP2N.js",
+  "_SwaReportTemplate-BTMTPCBn.js": {
+    "file": "assets/SwaReportTemplate-BTMTPCBn.js",
     "name": "SwaReportTemplate",
     "imports": [
       "__plugin-vue_export-helper-CRt-r6Cj.js",
@@ -73,12 +73,12 @@
       "_runtime-dom.esm-bundler-CHpC2xaF.js"
     ],
     "css": [
-      "assets/SwaReportTemplate-DR4ONgnr.css"
+      "assets/SwaReportTemplate-DQ-caIdQ.css"
     ]
   },
-  "_SwaReportTemplate-DR4ONgnr.css": {
-    "file": "assets/SwaReportTemplate-DR4ONgnr.css",
-    "src": "_SwaReportTemplate-DR4ONgnr.css"
+  "_SwaReportTemplate-DQ-caIdQ.css": {
+    "file": "assets/SwaReportTemplate-DQ-caIdQ.css",
+    "src": "_SwaReportTemplate-DQ-caIdQ.css"
   },
   "_WorkforceLayout-3VihnfJl.js": {
     "file": "assets/WorkforceLayout-3VihnfJl.js",
@@ -738,7 +738,7 @@
     ]
   },
   "resources/js/Pages/Swa/Employee.vue": {
-    "file": "assets/Employee-TYFFjIYL.js",
+    "file": "assets/Employee-9TP8fJup.js",
     "name": "Employee",
     "src": "resources/js/Pages/Swa/Employee.vue",
     "isDynamicEntry": true,
@@ -754,7 +754,7 @@
     ]
   },
   "resources/js/Pages/Swa/Modal/SwaWorkspace.vue": {
-    "file": "assets/SwaWorkspace-BaixFTl1.js",
+    "file": "assets/SwaWorkspace-BYEGOlCk.js",
     "name": "SwaWorkspace",
     "src": "resources/js/Pages/Swa/Modal/SwaWorkspace.vue",
     "isDynamicEntry": true,
@@ -769,12 +769,12 @@
       "_usetoast-QNkLEtka.js",
       "_officeSignatory-DaN31KFN.js",
       "_PdfPreviewModal-hpank8WF.js",
-      "_SwaReportTemplate-BJBXPP2N.js",
+      "_SwaReportTemplate-BTMTPCBn.js",
       "_usePdfPrint-CZJyGr9Y.js"
     ]
   },
   "resources/js/Pages/Swa/Personal.vue": {
-    "file": "assets/Personal-Dld5GF7l.js",
+    "file": "assets/Personal-C7XE0M3p.js",
     "name": "Personal",
     "src": "resources/js/Pages/Swa/Personal.vue",
     "isDynamicEntry": true,
@@ -816,7 +816,7 @@
     ]
   },
   "resources/js/app.js": {
-    "file": "assets/app-xS_Ij7i5.js",
+    "file": "assets/app-Be45XJAZ.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,
@@ -878,7 +878,7 @@
       "resources/js/Pages/Settings/Signatories.vue",
       "resources/js/Pages/Swa/Employee.vue",
       "resources/js/Pages/Swa/Modal/SwaWorkspace.vue",
-      "_SwaReportTemplate-BJBXPP2N.js",
+      "_SwaReportTemplate-BTMTPCBn.js",
       "resources/js/Pages/Swa/Personal.vue",
       "resources/js/Pages/Swa/index.vue",
       "resources/js/Pages/Users/index.vue"

@@ -63,9 +63,9 @@
     border: 1px solid #111827;
 }
 /* Keep the rows compact so a full 31-day report and its signatories fit on
- * the same A4 page at 100% print scale. */
+ * the same A4 page. */
 .swa-layout-table td {
-    height: 19px;
+    height: 26px;
 }
 
 /* Slanted task headers, matching the SWA paper form.
