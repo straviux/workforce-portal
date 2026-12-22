@@ -64,9 +64,9 @@
                                 <div
                                     class="flex items-center justify-between gap-4 rounded-2xl border border-surface-200 dark:border-surface-700 px-4 py-3">
                                     <div>
-                                        <label class="ios-label !mb-1">Active for SWA blocking</label>
+                                        <label class="ios-label !mb-1">Active</label>
                                         <p class="text-xs text-surface-400">
-                                            Inactive events stay in the registry but will not block SWA dates.
+                                            Inactive events stay in the registry but will not block SWA or DTR dates.
                                         </p>
                                     </div>
 
@@ -80,7 +80,7 @@
                     <div class="ios-section pb-4">
                         <div
                             class="ios-card p-4 border border-sky-200 bg-sky-50 dark:border-sky-400/20 dark:bg-sky-950/20">
-                            <p class="text-sm font-medium text-sky-900 dark:text-sky-100">Used by SWA generation</p>
+                            <p class="text-sm font-medium text-sky-900 dark:text-sky-100">Used by SWA and DTR generation</p>
                             <p class="text-sm text-sky-800/80 dark:text-sky-100/80 mt-1">
                                 Active full-day dates are automatically excluded from SWA and DTR drafts. Half-day events
                                 keep the date in the DTR but leave the AM or PM time-in/out blank.
