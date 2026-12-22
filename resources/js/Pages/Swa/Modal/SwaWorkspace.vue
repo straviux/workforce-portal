@@ -382,7 +382,7 @@ import {
     fetchOffices,
     resolveOfficeDisplay,
     defaultDisplayLines,
-    resolveSavedOfficeVisibility,
+    resolveSavedSignatory,
 } from '@/Composables/officeSignatory';
 import swaReportTemplateCss from '@/Pages/Swa/Pdf/swa-report-template.css?raw';
 
@@ -832,7 +832,7 @@ async function openSavedReportPreview(report) {
     try {
         const { data } = await axios.get(savedReportEndpoint(report.id));
         const reportDetail = data.data;
-        const officeVisibility = resolveSavedOfficeVisibility(
+        const officeVisibility = resolveSavedSignatory(
             props.officeHeads,
             reportDetail.office_head_signatory_id,
             swaSignatoryScope.value,
@@ -853,12 +853,14 @@ async function openSavedReportPreview(report) {
             preparedByOffice: preparedByOffice.value,
             preparedByName: preparedByName.value,
             preparedByTitle: preparedByTitle.value,
-            reviewerName: formatUpperText(reportDetail.signatory_name) || reviewerName.value,
+            reviewerName: formatUpperText(officeVisibility.head?.name)
+                || formatUpperText(reportDetail.signatory_name)
+                || reviewerName.value,
             reviewerTitles: reportDetail.office_head_signatory_id
-                ? formatUpperList(reportDetail.signatory_titles)
+                ? formatUpperList(officeVisibility.head ? officeVisibility.titles : reportDetail.signatory_titles)
                 : reviewerTitles.value,
-            reviewerOffice: formatUpperText(reportDetail.signatory_office)
-                || formatUpperText(officeVisibility.head?.office)
+            reviewerOffice: formatUpperText(officeVisibility.head?.office)
+                || formatUpperText(reportDetail.signatory_office)
                 || reviewerOffice.value,
             reviewerNameUnderline: true,
             reviewerShowDesignation: reportDetail.signatory_show_designation !== false,

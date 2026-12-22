@@ -258,7 +258,7 @@ import {
     fetchOffices,
     resolveOfficeDisplay,
     defaultDisplayLines,
-    resolveSavedOfficeVisibility,
+    resolveSavedSignatory,
 } from '@/Composables/officeSignatory';
 import dtrReportTemplateCss from '@/Pages/Dtr/Pdf/dtr-report-template.css?raw';
 
@@ -583,7 +583,7 @@ async function openSavedReportPreview(report) {
     try {
         const { data } = await axios.get(savedReportEndpoint(report.id));
         const reportDetail = data.data;
-        const officeVisibility = resolveSavedOfficeVisibility(
+        const officeVisibility = resolveSavedSignatory(
             props.officeHeads,
             reportDetail.office_head_signatory_id,
             'dtr',
@@ -602,12 +602,14 @@ async function openSavedReportPreview(report) {
             preparedByOffice: preparedByOffice.value,
             preparedByName: preparedByName.value,
             preparedByTitle: preparedByTitle.value,
-            reviewerName: formatPlainText(reportDetail.signatory_name) || reviewerName.value,
+            reviewerName: formatPlainText(officeVisibility.head?.name)
+                || formatPlainText(reportDetail.signatory_name)
+                || reviewerName.value,
             reviewerTitles: reportDetail.office_head_signatory_id
-                ? formatPlainList(reportDetail.signatory_titles)
+                ? formatPlainList(officeVisibility.head ? officeVisibility.titles : reportDetail.signatory_titles)
                 : reviewerTitles.value,
-            reviewerOffice: formatPlainText(reportDetail.signatory_office)
-                || formatPlainText(officeVisibility.head?.office)
+            reviewerOffice: formatPlainText(officeVisibility.head?.office)
+                || formatPlainText(reportDetail.signatory_office)
                 || reviewerOffice.value,
             reviewerNameUnderline: true,
             reviewerShowDesignation: reportDetail.signatory_show_designation !== false,

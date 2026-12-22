@@ -202,17 +202,17 @@ export function resolveOfficeDisplay(officeHeads, offices, office = null, scope 
 }
 
 /**
- * For a saved document, resolve the current Include office state of the
- * office head it points at. Saved snapshots keep the name/titles/office text
- * frozen, but the per-document office toggle should still control whether
- * that frozen office line prints. Null office_scopes falls back to the
- * snapshot's own show_office flag.
+ * Resolve a saved document's linked office head from the current Signatories
+ * configuration: its scoped titles, name/office fields, and Include office
+ * state. Callers fall back to the document's frozen snapshot only when the
+ * head no longer exists. Null office_scopes keeps the legacy behavior and
+ * falls back to the snapshot's own show_office flag.
  */
-export function resolveSavedOfficeVisibility(officeHeads, headId, scope, fallback = true) {
+export function resolveSavedSignatory(officeHeads, headId, scope, fallback = true) {
     const head = (officeHeads ?? []).find((entry) => Number(entry?.id) === Number(headId)) ?? null;
 
     if (!head) {
-        return { head: null, showOffice: fallback };
+        return { head: null, showOffice: fallback, titles: null };
     }
 
     const officeScopes = normalizeOfficeScopes(head.office_scopes ?? head.officeScopes);
@@ -222,6 +222,7 @@ export function resolveSavedOfficeVisibility(officeHeads, headId, scope, fallbac
         showOffice: scope === null || (officeScopes !== null
             ? officeScopes.includes(scope)
             : fallback),
+        titles: titleTexts(normalizeTitleEntries(head.titles ?? head.title), scope),
     };
 }
 

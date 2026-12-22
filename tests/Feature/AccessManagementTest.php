@@ -226,6 +226,80 @@ class AccessManagementTest extends TestCase
             ->assertJsonPath('office_heads.0.title', 'Administrative Officer V');
     }
 
+    public function test_non_ros_certification_uses_only_certification_scoped_titles(): void
+    {
+        $admin = $this->makeAdminUser();
+
+        Signatory::query()->create([
+            'part' => 'A',
+            'name' => 'Nur-Aina S. Ibrahim',
+            'office' => 'Office of the Governor',
+            'title' => [
+                ['text' => 'Program Manager', 'scopes' => ['employee_swa']],
+                ['text' => 'YAKAP sa Edukasyon', 'scopes' => ['employee_swa']],
+                ['text' => 'Executive Assistant II', 'scopes' => ['certification']],
+            ],
+        ]);
+
+        $this->actingAs($admin)
+            ->postJson('/api/certifications/non-ros', [
+                'subject_honorific' => 'Ms.',
+                'subject_firstname' => 'Maria',
+                'subject_middlename' => 'Mae',
+                'subject_lastname' => 'Santos',
+                'designation' => 'Administrative Aide VI',
+                'office' => 'Human Resource Management Office',
+                'issued_date' => '2026-04-24',
+            ])
+            ->assertCreated()
+            ->assertJsonPath('data.signatory_titles', ['Executive Assistant II']);
+    }
+
+    public function test_non_ros_certification_uses_selected_office_head(): void
+    {
+        $admin = $this->makeAdminUser();
+
+        $defaultHead = Signatory::query()->create([
+            'part' => 'A',
+            'name' => 'Juan Dela Cruz',
+            'office' => 'Office of the Governor',
+            'title' => [
+                ['text' => 'Administrative Officer V', 'scopes' => ['certification']],
+            ],
+        ]);
+
+        $selectedHead = Signatory::query()->create([
+            'part' => 'A',
+            'name' => 'Maria R. Perez',
+            'office' => 'Provincial Administrator Office',
+            'title' => [
+                ['text' => 'Provincial Administrator', 'scopes' => ['certification']],
+                ['text' => 'Program Manager', 'scopes' => ['employee_swa']],
+            ],
+        ]);
+
+        Office::query()->create([
+            'name' => 'Human Resource Management Office',
+            'office_head_signatory_id' => $defaultHead->id,
+        ]);
+
+        $this->actingAs($admin)
+            ->postJson('/api/certifications/non-ros', [
+                'subject_honorific' => 'Ms.',
+                'subject_firstname' => 'Maria',
+                'subject_middlename' => 'Mae',
+                'subject_lastname' => 'Santos',
+                'designation' => 'Administrative Aide VI',
+                'office' => 'Human Resource Management Office',
+                'issued_date' => '2026-04-24',
+                'office_head_signatory_id' => $selectedHead->id,
+            ])
+            ->assertCreated()
+            ->assertJsonPath('data.office_head_signatory_id', $selectedHead->id)
+            ->assertJsonPath('data.signatory_name', 'Maria R. Perez')
+            ->assertJsonPath('data.signatory_titles', ['Provincial Administrator']);
+    }
+
     public function test_admin_can_save_office_line_scope_toggles_for_office_heads(): void
     {
         $admin = $this->makeAdminUser();

@@ -100,6 +100,16 @@
                     <div class="ios-section pb-4">
                         <p class="ios-section-label">Signatory</p>
                         <div class="ios-card p-4">
+                            <div class="ios-form-group mb-3">
+                                <label class="ios-label">Office Head Signatory</label>
+                                <Select v-model="form.office_head_signatory_id" :options="officeHeads"
+                                    optionLabel="name" optionValue="id"
+                                    placeholder="Select office head signatory" class="w-full"
+                                    :disabled="!officeHeads.length"
+                                    @change="signatorySelectionTouched = true" />
+                                <span v-if="errors.office_head_signatory_id" class="ios-hint ios-error">{{
+                                    errors.office_head_signatory_id }}</span>
+                            </div>
                             <div class="space-y-1 text-sm">
                                 <p class="font-medium text-surface-800 dark:text-surface-100" :style="displaySignatoryUnderline
                                     ? 'display:inline-block;padding-bottom:2px;border-bottom:1px solid currentColor;'
@@ -116,11 +126,9 @@
                                 <p v-else class="text-surface-400">No office head is available for the certification
                                     footer.</p>
                                 <p class="text-xs text-surface-400 mt-2">
-                                    {{ !centralOfficesLoaded
-                                        ? 'Loading offices…'
-                                        : centralDisplay
-                                            ? 'Signatory from the Offices module: the office head, else its main office head, else the first office head.'
-                                            : 'Add at least one Part A office head in Signatories before saving a certification.' }}
+                                    {{ officeHeads.length
+                                        ? 'Titles and office visibility come from the selected office head\'s Certification settings.'
+                                        : 'Add at least one Part A office head in Signatories before saving a certification.' }}
                                 </p>
                             </div>
                         </div>
@@ -138,7 +146,14 @@ import { computed, reactive, ref, watch } from 'vue';
 import axios from 'axios';
 import { useToast } from 'primevue/usetoast';
 import { resolveCertificationSubjectParts } from '@/Pages/Certifications/support/subjectName';
-import { fetchOffices, resolveOfficeDisplay, defaultDisplayLines } from '@/Composables/officeSignatory';
+import {
+    fetchOffices,
+    resolveOfficeDisplay,
+    defaultDisplayLines,
+    normalizeOfficeScopes,
+    normalizeTitleEntries,
+    titleTexts,
+} from '@/Composables/officeSignatory';
 import { useActionButton } from '@/Composables/useActionButton';
 
 const props = defineProps({
@@ -168,25 +183,23 @@ const defaultForm = () => ({
     designation: '',
     office: '',
     issued_date: new Date(),
+    office_head_signatory_id: null,
 });
 
 const form = reactive(defaultForm());
-// Central offices from the Offices module, fetched when the modal
-// opens. The backend resolves the saved certification's signature
-// block from the Offices module, so the modal never sends signatory
-// fields of its own.
+// Central offices from the Offices module, fetched when the modal opens.
+// The office resolves the default Part A head; the user may choose another
+// office head, while titles and display flags remain server-resolved.
 const centralOffices = ref([]);
-const centralOfficesLoaded = ref(false);
 const centralDisplay = computed(() => resolveOfficeDisplay(props.officeHeads, centralOffices.value, form.office, 'certification'));
+const signatorySelectionTouched = ref(false);
+const autoSignatoryId = computed(() => centralDisplay.value?.head?.id ?? props.officeHeads[0]?.id ?? null);
 
 async function loadCentralOffices() {
-    centralOfficesLoaded.value = false;
     try {
         centralOffices.value = await fetchOffices();
     } catch {
         centralOffices.value = [];
-    } finally {
-        centralOfficesLoaded.value = true;
     }
 }
 
@@ -207,6 +220,11 @@ watch(() => props.show, (visible) => {
         form.designation = props.certification.designation ?? '';
         form.office = props.certification.office ?? '';
         form.issued_date = parseDate(props.certification.issued_date) ?? new Date();
+        const existingHeadId = props.certification.office_head_signatory_id;
+        form.office_head_signatory_id = props.officeHeads.some((entry) => entry.id === existingHeadId)
+            ? existingHeadId
+            : (autoSignatoryId.value ?? null);
+        signatorySelectionTouched.value = true;
         // The document's existing snapshot, kept only as the read-only
         // fallback display when no central default exists yet.
         existingSnapshot.value = {
@@ -221,10 +239,18 @@ watch(() => props.show, (visible) => {
         };
     } else {
         Object.assign(form, defaultForm());
+        form.office_head_signatory_id = autoSignatoryId.value ?? props.officeHeads[0]?.id ?? null;
+        signatorySelectionTouched.value = false;
         existingSnapshot.value = null;
     }
 
     dragOffset.value = { x: 0, y: 0 };
+});
+
+watch([() => form.office, autoSignatoryId], () => {
+    if (!props.show || signatorySelectionTouched.value) return;
+
+    form.office_head_signatory_id = autoSignatoryId.value ?? props.officeHeads[0]?.id ?? null;
 });
 
 const existingSnapshot = ref(null);
@@ -245,17 +271,36 @@ const existingDisplay = computed(() => {
         infoOrder: existingSnapshot.value.signatory_info_order,
     };
 });
+const selectedSignatoryDisplay = computed(() => {
+    const head = props.officeHeads.find((entry) => entry.id === form.office_head_signatory_id) ?? null;
+    if (!head) return null;
+
+    const titles = titleTexts(normalizeTitleEntries(head.titles ?? head.title), 'certification');
+    const officeScopes = normalizeOfficeScopes(head.office_scopes ?? head.officeScopes);
+
+    return {
+        head,
+        titles,
+        underline: true,
+        showDesignation: true,
+        showOffice: officeScopes !== null ? officeScopes.includes('certification') : titles.length > 0,
+        infoOrder: 'designation_first',
+    };
+});
 const displaySignatory = computed(() => {
+    if (selectedSignatoryDisplay.value?.head) return selectedSignatoryDisplay.value.head;
     if (centralDisplay.value?.head) return centralDisplay.value.head;
     if (existingDisplay.value?.head) return existingDisplay.value.head;
     return props.officeHeads[0] ?? null;
 });
 const displaySignatoryUnderline = computed(() => {
+    if (selectedSignatoryDisplay.value?.head) return selectedSignatoryDisplay.value.underline;
     if (centralDisplay.value?.head) return centralDisplay.value.underline;
     if (existingDisplay.value?.head) return existingDisplay.value.underline;
     return false;
 });
 const signatoryPreviewLines = computed(() => {
+    if (selectedSignatoryDisplay.value?.head) return defaultDisplayLines(selectedSignatoryDisplay.value);
     if (centralDisplay.value?.head) return defaultDisplayLines(centralDisplay.value);
     if (existingDisplay.value?.head) return defaultDisplayLines(existingDisplay.value);
     const firstHead = props.officeHeads[0];
@@ -279,6 +324,7 @@ async function submit() {
         designation: form.designation,
         office: form.office,
         issued_date: formatDateForApi(form.issued_date),
+        office_head_signatory_id: form.office_head_signatory_id,
     };
 
     try {

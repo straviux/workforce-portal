@@ -113,9 +113,11 @@ class Office extends Model
      * Name, office and titles come from the live Signatory row at
      * generation time, never from client input. The office head is
      * picked in this order:
-     * 1. The head of the document's office in the Offices module: the
+     * 1. An explicitly selected Part A office head, when the caller
+     *    passes one.
+     * 2. The head of the document's office in the Offices module: the
      *    assignment's own head, else its main office's head.
-     * 2. The first Part A office head (fallback when the office is
+     * 3. The first Part A office head (fallback when the office is
      *    unknown or carries no head).
      * Titles are the resolved head's titles for $scope (a document
      * type: 'personal_swa' and 'employee_swa' are separate scopes,
@@ -130,17 +132,34 @@ class Office extends Model
      * Returns null when no Part A office head exists at all; callers must
      * refuse generation in that case (there is no signatory to freeze).
      */
-    public static function resolveSnapshot(?string $office = null, ?string $scope = null): ?array
+    public static function resolveSnapshot(?string $office = null, ?string $scope = null, ?Signatory $head = null): ?array
     {
-        $office = trim((string) $office);
+        if ($head === null) {
+            $office = trim((string) $office);
 
-        $head = $office !== '' ? self::headForOffice($office) : null;
-        $head ??= Signatory::query()->where('part', 'A')->orderBy('id')->first();
+            $head = $office !== '' ? self::headForOffice($office) : null;
+            $head ??= Signatory::query()->where('part', 'A')->orderBy('id')->first();
+        }
 
         if ($head === null) {
             return null;
         }
 
+        return self::snapshotForHead($head, $scope);
+    }
+
+    /**
+     * Build the same snapshot for an explicitly selected Part A office head.
+     * Used when a document allows choosing its signatory instead of relying
+     * on the office's assigned head.
+     */
+    public static function resolveSnapshotForHead(Signatory $head, ?string $scope = null): array
+    {
+        return self::snapshotForHead($head, $scope);
+    }
+
+    private static function snapshotForHead(Signatory $head, ?string $scope): array
+    {
         $titles = $head->titlesForScope($scope);
         $showOffice = $head->showsOfficeInScope($scope);
 

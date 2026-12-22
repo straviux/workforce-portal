@@ -149,15 +149,23 @@ class CertificationController extends Controller
 
     private function payloadWithSignatorySnapshot(array $validated): array
     {
-        // Client-supplied signatory fields are ignored: the snapshot comes
-        // from the Offices module (the office's assigned head, else its
-        // main office's head), falling back to the first Part A office
-        // head.
-        $signatory = Office::resolveSnapshot(trim((string) ($validated['office'] ?? '')) ?: null, 'certification');
+        // A client may explicitly choose a Part A office head; otherwise the
+        // snapshot comes from the Offices module (the office's assigned head,
+        // else its main office's head), falling back to the first Part A
+        // office head. Display fields remain server-resolved.
+        $selectedHead = filled($validated['office_head_signatory_id'] ?? null)
+            ? Signatory::query()
+                ->where('part', 'A')
+                ->findOrFail($validated['office_head_signatory_id'])
+            : null;
+
+        $signatory = $selectedHead !== null
+            ? Office::resolveSnapshotForHead($selectedHead, 'certification')
+            : Office::resolveSnapshot(trim((string) ($validated['office'] ?? '')) ?: null, 'certification');
 
         if ($signatory === null) {
             throw ValidationException::withMessages([
-                'office_head_id' => 'No office head signatory is configured. Add one in Settings before saving a certification.',
+                'office_head_signatory_id' => 'No office head signatory is configured. Add one in Settings before saving a certification.',
             ]);
         }
 
