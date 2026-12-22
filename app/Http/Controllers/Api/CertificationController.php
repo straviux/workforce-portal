@@ -139,6 +139,7 @@ class CertificationController extends Controller
                     'id' => $signatory->id,
                     'name' => $signatory->name,
                     'office' => $signatory->office,
+                    'office_scopes' => $signatory->office_scopes,
                     'titles' => $titles,
                     'title' => implode(' / ', $titles),
                 ];

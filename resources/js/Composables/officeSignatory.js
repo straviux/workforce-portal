@@ -14,11 +14,12 @@
  *   else its main office's head, mirroring the backend. The live
  *   Part A head row takes precedence over the tree's head copy.
  * - An unknown office, or an office with no head anywhere up its chain,
- *   falls back to the first office head with all of its titles.
+ *   falls back to the first office head with its titles for the scope.
  * - No office heads at all resolves to null: the caller keeps its
  *   existing "no signatory configured" guard.
- * - Display flags are fixed (no underline, show designation and office,
- *   designation first), matching the server snapshot.
+ * - The office line follows the office head's per-document "Include office"
+ *   toggle, matching the server snapshot. Legacy rows without toggles keep
+ *   the title-based fallback.
  */
 import axios from 'axios';
 
@@ -86,6 +87,13 @@ export function titleTexts(entries, scope = null) {
         .map((entry) => entry.text);
 }
 
+/** Explicit per-document office-line toggles; null keeps the legacy fallback. */
+export function normalizeOfficeScopes(value) {
+    if (!Array.isArray(value)) return null;
+
+    return ALL_TITLE_SCOPES.filter((scope) => value.includes(scope));
+}
+
 export function normalizeOffice(raw) {
     if (!raw) return null;
 
@@ -99,6 +107,7 @@ export function normalizeOffice(raw) {
                 id: raw.office_head.id ?? null,
                 name: String(raw.office_head.name ?? '').trim(),
                 office: String(raw.office_head.office ?? '').trim() || null,
+                officeScopes: normalizeOfficeScopes(raw.office_head.office_scopes),
                 titles: toTitleList(raw.office_head.titles ?? raw.office_head.title),
                 titleEntries: normalizeTitleEntries(raw.office_head.titles ?? raw.office_head.title),
             }
@@ -144,6 +153,8 @@ function flattenOffices(offices) {
 /**
  * Resolve one document office's display block for a document scope
  * ('personal_swa', 'employee_swa', 'dtr', 'certification'; null = all titles).
+ * The office line follows the head's per-scope "Include office" toggle; rows
+ * with no stored toggles keep the legacy title-based fallback.
  * Returns null, or { head, titles, underline, showDesignation, showOffice,
  * infoOrder }.
  */
@@ -152,6 +163,7 @@ export function resolveOfficeDisplay(officeHeads, offices, office = null, scope 
         ...head,
         name: String(head?.name ?? '').trim(),
         office: String(head?.office ?? '').trim() || null,
+        officeScopes: normalizeOfficeScopes(head?.office_scopes ?? head?.officeScopes),
         titles: toTitleList(head?.titles ?? head?.title),
         titleEntries: normalizeTitleEntries(head?.titles ?? head?.title),
     })).filter((head) => head.id != null);
@@ -173,13 +185,18 @@ export function resolveOfficeDisplay(officeHeads, offices, office = null, scope 
 
     const head = resolved ?? heads[0];
     const entries = head.titleEntries ?? normalizeTitleEntries(head.titles);
+    const titles = titleTexts(entries, scope);
+    const officeScopes = normalizeOfficeScopes(head.officeScopes ?? head.office_scopes);
+    const showOffice = scope === null || (officeScopes !== null
+        ? officeScopes.includes(scope)
+        : titles.length > 0);
 
     return {
         head,
-        titles: titleTexts(entries, scope),
+        titles,
         underline: false,
         showDesignation: true,
-        showOffice: true,
+        showOffice,
         infoOrder: 'designation_first',
     };
 }
@@ -188,8 +205,11 @@ export function resolveOfficeDisplay(officeHeads, offices, office = null, scope 
 export function defaultDisplayLines(display) {
     if (!display?.head) return [];
 
-    const designationLines = display.showDesignation ? display.titles : [];
-    const officeLines = display.showOffice && display.head.office ? [display.head.office] : [];
+    const titles = Array.isArray(display.titles) ? display.titles : [];
+    const designationLines = display.showDesignation ? titles : [];
+    const officeLines = display.showOffice && display.head.office
+        ? [display.head.office]
+        : [];
     const seen = new Set();
 
     return (display.infoOrder === 'office_first'

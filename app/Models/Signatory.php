@@ -13,10 +13,12 @@ class Signatory extends Model
         'name',
         'office',
         'title',
+        'office_scopes',
     ];
 
     protected $casts = [
         'title' => 'array',
+        'office_scopes' => 'array',
     ];
 
     /**
@@ -92,6 +94,25 @@ class Signatory extends Model
         }
 
         return $entries->map(fn (array $entry) => $entry['text'])->values()->all();
+    }
+
+    /**
+     * Whether this office head's office line prints for a document scope.
+     * office_scopes is the explicit per-document toggle. A null value (rows
+     * created before the toggle, or by clients that do not send it) keeps
+     * the legacy fallback: show the office only for scopes with titles.
+     */
+    public function showsOfficeInScope(?string $scope): bool
+    {
+        if ($scope === null) {
+            return true;
+        }
+
+        if (is_array($this->office_scopes)) {
+            return in_array($scope, $this->office_scopes, true);
+        }
+
+        return $this->titlesForScope($scope) !== [];
     }
 
     /**

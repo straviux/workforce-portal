@@ -6,8 +6,8 @@ use App\Models\CalendarEvent;
 use App\Models\DtrReport;
 use App\Models\DtrReportDailyValue;
 use App\Models\Employee;
-use App\Models\Signatory;
 use App\Models\Office;
+use App\Models\Signatory;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
@@ -69,6 +69,7 @@ class DtrService
                 'id' => $signatory->id,
                 'name' => $signatory->name,
                 'office' => $signatory->office,
+                'office_scopes' => $signatory->office_scopes,
                 'titles' => array_values(array_filter($signatory->title ?? [])),
             ])
             ->values()
@@ -161,7 +162,7 @@ class DtrService
             ]);
         }
 
-		$signatory = $this->resolveSignatory($validated, $subject);
+        $signatory = $this->resolveSignatory($validated, $subject);
         $dailyValuesByDate = collect($validated['daily_values'])
             ->keyBy(fn (array $value) => Carbon::parse($value['work_date'])->toDateString());
 
@@ -214,7 +215,7 @@ class DtrService
             ]);
         }
 
-		$signatory = $this->resolveSignatory($validated, $report->subject);
+        $signatory = $this->resolveSignatory($validated, $report->subject);
         $dailyValuesByDate = collect($validated['daily_values'])
             ->keyBy(fn (array $value) => Carbon::parse($value['work_date'])->toDateString());
 

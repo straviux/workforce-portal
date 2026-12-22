@@ -182,7 +182,7 @@ import TrackingHistoryModal from './Modal/TrackingHistoryModal.vue';
 import { renderVueTemplate, usePdfPrint } from '@/composables/usePdfPrint';
 import { useActionButton } from '@/Composables/useActionButton';
 import { signatoryConfigurationStatus } from '@/Composables/signatorySnapshot';
-import { fetchOffices, normalizeTitleEntries, titleTexts } from '@/Composables/officeSignatory';
+import { fetchOffices, normalizeOfficeScopes, normalizeTitleEntries, titleTexts } from '@/Composables/officeSignatory';
 import ObrTemplate from './Pdf/ObrTemplate.vue';
 import CwaTemplate from './Pdf/CwaTemplate.vue';
 import PayrollTemplate from './Pdf/PayrollTemplate.vue';
@@ -700,11 +700,16 @@ function buildCentralOfficePartA(partAOfficeHeads, voucherOffice = null, offices
     const chosen = officeHead ?? partA[0] ?? null;
     if (!chosen) return null;
 
+    const titles = titleTexts(normalizeTitleEntries(chosen.title ?? chosen.titles), docType);
+    const officeScopes = normalizeOfficeScopes(chosen.office_scopes);
+    const showOffice = docType === null || (officeScopes !== null
+        ? officeScopes.includes(docType)
+        : titles.length > 0);
     const snapshot = {
         office_head: chosen,
-        signatory_titles: titleTexts(normalizeTitleEntries(chosen.title ?? chosen.titles), docType),
+        signatory_titles: titles,
         signatory_show_designation: true,
-        signatory_show_office: true,
+        signatory_show_office: showOffice,
         signatory_info_order: 'designation_first',
     };
     const partADetailLines = buildPrintSignatoryDetailLines(snapshot);

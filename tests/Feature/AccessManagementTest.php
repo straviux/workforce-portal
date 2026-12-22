@@ -226,6 +226,40 @@ class AccessManagementTest extends TestCase
             ->assertJsonPath('office_heads.0.title', 'Administrative Officer V');
     }
 
+    public function test_admin_can_save_office_line_scope_toggles_for_office_heads(): void
+    {
+        $admin = $this->makeAdminUser();
+
+        $response = $this->actingAs($admin)
+            ->postJson('/api/signatories/office-heads', [
+                'name' => 'Juan Dela Cruz',
+                'office' => 'Office of the Governor',
+                'title' => [
+                    ['text' => 'Program Manager', 'scopes' => ['personal_swa']],
+                ],
+                'office_scopes' => ['personal_swa', 'dtr'],
+            ])
+            ->assertCreated()
+            ->assertJsonPath('data.office_scopes', ['personal_swa', 'dtr']);
+
+        $head = Signatory::query()->findOrFail($response->json('data.id'));
+        $this->assertSame(['personal_swa', 'dtr'], $head->office_scopes);
+
+        $this->actingAs($admin)
+            ->patchJson("/api/signatories/office-heads/{$head->id}", [
+                'name' => 'Juan Dela Cruz',
+                'office' => 'Office of the Governor',
+                'title' => [
+                    ['text' => 'Program Manager', 'scopes' => ['personal_swa']],
+                ],
+                'office_scopes' => ['certification'],
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.office_scopes', ['certification']);
+
+        $this->assertSame(['certification'], $head->fresh()->office_scopes);
+    }
+
     public function test_admin_can_update_non_ros_certification_signatory_snapshot_settings(): void
     {
         $admin = $this->makeAdminUser();

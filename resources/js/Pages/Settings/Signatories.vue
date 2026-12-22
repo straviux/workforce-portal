@@ -112,10 +112,16 @@
                 </div>
                 <div class="ios-form-group">
                     <label class="ios-label">Titles / Designations</label>
-                    <p class="text-xs text-surface-500 mb-2">Each document has its own titles: a title typed under Personal SWA renders only in Personal SWA, one under Employee SWA only in Employee SWA, and so on.</p>
+                    <p class="text-xs text-surface-500 mb-2">Each document has its own titles: a title typed under Personal SWA renders only in Personal SWA, one under Employee SWA only in Employee SWA, and so on. Use Include office to add the Office field to that document's signatory block.</p>
                     <div class="space-y-4">
                         <div v-for="scope in TITLE_SCOPES" :key="scope.value">
-                            <p class="text-xs font-medium text-surface-500 mb-1.5">{{ scope.label }}</p>
+                            <div class="flex items-center justify-between mb-1.5">
+                                <p class="text-xs font-medium text-surface-500">{{ scope.label }}</p>
+                                <label class="inline-flex items-center gap-1.5 text-xs text-surface-500">
+                                    <ToggleSwitch v-model="ohForm.officeScopes[scope.value]" size="small" />
+                                    <span>Include office</span>
+                                </label>
+                            </div>
                             <div class="space-y-2">
                                 <div v-for="(t, i) in ohForm.titlesByScope[scope.value]" :key="i" class="flex gap-2 items-center">
                                     <InputText v-model="ohForm.titlesByScope[scope.value][i]" placeholder="e.g. Political Affairs Officer III"
@@ -192,7 +198,7 @@ import ContextMenu from 'primevue/contextmenu';
 import axios from 'axios';
 import WorkforceLayout from '@/Layouts/WorkforceLayout.vue';
 import { signatoryConfigurationStatus } from '@/Composables/signatorySnapshot';
-import { TITLE_SCOPES, normalizeTitleEntries, titleTexts } from '@/Composables/officeSignatory';
+import { TITLE_SCOPES, normalizeOfficeScopes, normalizeTitleEntries, titleTexts } from '@/Composables/officeSignatory';
 import { useActionButton } from '@/Composables/useActionButton';
 
 const toast = useToast();
@@ -244,7 +250,13 @@ function toTitles(title) {
 // ── Office Head modal state ──
 const ohModal = reactive({ show: false, editId: null });
 const emptyTitlesByScope = () => Object.fromEntries(TITLE_SCOPES.map((scope) => [scope.value, []]));
-const ohForm = reactive({ name: '', office: '', titlesByScope: emptyTitlesByScope() });
+const emptyOfficeScopes = () => Object.fromEntries(TITLE_SCOPES.map((scope) => [scope.value, false]));
+const ohForm = reactive({
+    name: '',
+    office: '',
+    titlesByScope: emptyTitlesByScope(),
+    officeScopes: emptyOfficeScopes(),
+});
 // The footer button's verb flips with the mode, so each mode gets its
 // own morph action and the live one is the mode open at click time
 // (the mode never changes mid-flight, and the modal only closes after
@@ -266,6 +278,7 @@ function openAddOh() {
     ohForm.name = '';
     ohForm.office = '';
     ohForm.titlesByScope = emptyTitlesByScope();
+    ohForm.officeScopes = emptyOfficeScopes();
     ohModal.show = true;
 }
 
@@ -282,6 +295,18 @@ function openEditOh(oh) {
         }
     }
     ohForm.titlesByScope = grouped;
+
+    // Legacy rows have no explicit office toggle. Mirror the backend
+    // fallback (office shown where that scope has titles) so the switches
+    // start in the state the documents are actually using.
+    const storedScopes = normalizeOfficeScopes(oh.office_scopes);
+    ohForm.officeScopes = Object.fromEntries(TITLE_SCOPES.map((scope) => [
+        scope.value,
+        storedScopes !== null
+            ? storedScopes.includes(scope.value)
+            : grouped[scope.value].some((text) => String(text ?? '').trim() !== ''),
+    ]));
+
     ohModal.show = true;
 }
 
@@ -297,6 +322,9 @@ async function submitOhModal() {
         name: ohForm.name,
         office: ohForm.office,
         title: titles,
+        office_scopes: TITLE_SCOPES
+            .filter((scope) => ohForm.officeScopes[scope.value])
+            .map((scope) => scope.value),
     };
     try {
         await ohModalAction.value.run(async () => {

@@ -42,11 +42,11 @@ class SignatoryController extends Controller
     public function upsert(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'signatories'           => 'required|array',
-            'signatories.*.part'    => 'required|in:B,C,D|distinct',
-            'signatories.*.name'    => 'required|string|max:255',
-            'signatories.*.office'  => 'nullable|string|max:255',
-            'signatories.*.title'   => 'nullable|array',
+            'signatories' => 'required|array',
+            'signatories.*.part' => 'required|in:B,C,D|distinct',
+            'signatories.*.name' => 'required|string|max:255',
+            'signatories.*.office' => 'nullable|string|max:255',
+            'signatories.*.title' => 'nullable|array',
             'signatories.*.title.*' => 'string|max:255',
         ]);
 
@@ -72,20 +72,25 @@ class SignatoryController extends Controller
     public function storeOfficeHead(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'name'    => 'required|string|max:255',
-            'office'  => 'nullable|string|max:255',
-            'title'   => 'nullable|array',
+            'name' => 'required|string|max:255',
+            'office' => 'nullable|string|max:255',
+            'title' => 'nullable|array',
             'title.*' => 'array',
             'title.*.text' => 'required|string|max:255',
             'title.*.scopes' => 'required|array|min:1',
             'title.*.scopes.*' => Rule::in(Signatory::TITLE_SCOPES),
+            'office_scopes' => 'nullable|array',
+            'office_scopes.*' => Rule::in(Signatory::TITLE_SCOPES),
         ]);
 
         $signatory = Signatory::create([
-            'part'   => 'A',
-            'name'   => $validated['name'],
+            'part' => 'A',
+            'name' => $validated['name'],
             'office' => $validated['office'] ?? null,
-            'title'  => self::normalizeTitles($validated['title'] ?? null),
+            'title' => self::normalizeTitles($validated['title'] ?? null),
+            'office_scopes' => $request->has('office_scopes')
+                ? self::normalizeOfficeScopes($validated['office_scopes'] ?? [])
+                : null,
         ]);
 
         return response()->json(['data' => $signatory], 201);
@@ -99,19 +104,24 @@ class SignatoryController extends Controller
         $signatory = Signatory::where('part', 'A')->findOrFail($id);
 
         $validated = $request->validate([
-            'name'    => 'required|string|max:255',
-            'office'  => 'nullable|string|max:255',
-            'title'   => 'nullable|array',
+            'name' => 'required|string|max:255',
+            'office' => 'nullable|string|max:255',
+            'title' => 'nullable|array',
             'title.*' => 'array',
             'title.*.text' => 'required|string|max:255',
             'title.*.scopes' => 'required|array|min:1',
             'title.*.scopes.*' => Rule::in(Signatory::TITLE_SCOPES),
+            'office_scopes' => 'nullable|array',
+            'office_scopes.*' => Rule::in(Signatory::TITLE_SCOPES),
         ]);
 
         $signatory->update([
-            'name'   => $validated['name'],
+            'name' => $validated['name'],
             'office' => $validated['office'] ?? null,
-            'title'  => self::normalizeTitles($validated['title'] ?? null),
+            'title' => self::normalizeTitles($validated['title'] ?? null),
+            'office_scopes' => $request->has('office_scopes')
+                ? self::normalizeOfficeScopes($validated['office_scopes'] ?? [])
+                : $signatory->office_scopes,
         ]);
 
         return response()->json(['data' => $signatory]);
@@ -144,6 +154,12 @@ class SignatoryController extends Controller
         return $normalized;
     }
 
+    /** Keep office-line scopes unique and in their canonical order. */
+    private static function normalizeOfficeScopes(?array $scopes): array
+    {
+        return array_values(array_intersect(Signatory::TITLE_SCOPES, $scopes ?? []));
+    }
+
     /**
      * Delete a Part A entry.
      *
@@ -166,12 +182,12 @@ class SignatoryController extends Controller
 
         if ($references !== []) {
             $detail = collect($references)
-                ->map(fn (int $count, string $label) => "{$count} {$label}" . ($count === 1 ? '' : 's'))
+                ->map(fn (int $count, string $label) => "{$count} {$label}".($count === 1 ? '' : 's'))
                 ->join(', ');
 
             return response()->json([
                 'message' => "Cannot remove this office head: it is still referenced by {$detail}. "
-                    . 'Reassign or delete those documents first.',
+                    .'Reassign or delete those documents first.',
             ], 422);
         }
 

@@ -41,6 +41,7 @@ class Office extends Model
                 'id' => $this->officeHeadSignatory->id,
                 'name' => $this->officeHeadSignatory->name,
                 'office' => $this->officeHeadSignatory->office,
+                'office_scopes' => $this->officeHeadSignatory->office_scopes,
                 'titles' => array_values(array_filter($this->officeHeadSignatory->title ?? [])),
             ] : null,
             'children' => $withChildren
@@ -119,10 +120,12 @@ class Office extends Model
      * Titles are the resolved head's titles for $scope (a document
      * type: 'personal_swa' and 'employee_swa' are separate scopes,
      * alongside 'dtr', 'certification', 'cwa' and 'payroll'); with no
-     * scope, all of its titles. The display flags are
-     * fixed (no underline, show designation and office, designation
-     * first): per-document-type defaults were deleted, so there is
-     * nothing left to configure per type.
+     * scope, all of its titles. The office line follows the head's
+     * per-scope "Include office" toggle, with a fallback to the old
+     * title-based behavior for rows without explicit toggles. The
+     * display flags are fixed (no underline, designation first):
+     * per-document-type defaults were deleted, so there is nothing left
+     * to configure per type.
      *
      * Returns null when no Part A office head exists at all; callers must
      * refuse generation in that case (there is no signatory to freeze).
@@ -138,14 +141,17 @@ class Office extends Model
             return null;
         }
 
+        $titles = $head->titlesForScope($scope);
+        $showOffice = $head->showsOfficeInScope($scope);
+
         return [
             'office_head_signatory_id' => $head->id,
             'signatory_name' => $head->name,
-            'signatory_office' => $head->office,
-            'signatory_titles' => $head->titlesForScope($scope),
+            'signatory_office' => $showOffice ? $head->office : null,
+            'signatory_titles' => $titles,
             'signatory_name_underline' => false,
             'signatory_show_designation' => true,
-            'signatory_show_office' => true,
+            'signatory_show_office' => $showOffice,
             'signatory_info_order' => 'designation_first',
         ];
     }

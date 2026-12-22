@@ -2,10 +2,10 @@
 
 namespace App\Services;
 
-use App\Models\Employee;
 use App\Models\CalendarEvent;
-use App\Models\Signatory;
+use App\Models\Employee;
 use App\Models\Office;
+use App\Models\Signatory;
 use App\Models\SwaReport;
 use App\Models\SwaReportTask;
 use App\Models\SwaReportTaskDailyValue;
@@ -68,10 +68,11 @@ class SwaService
             ->where('part', 'A')
             ->orderBy('id')
             ->get()
-            ->map(fn(Signatory $signatory) => [
+            ->map(fn (Signatory $signatory) => [
                 'id' => $signatory->id,
                 'name' => $signatory->name,
                 'office' => $signatory->office,
+                'office_scopes' => $signatory->office_scopes,
                 'titles' => array_values(array_filter($signatory->title ?? [])),
             ])
             ->values()
@@ -82,7 +83,7 @@ class SwaService
     {
         return $this->activeTasksQuery($subject)
             ->get()
-            ->map(fn(SwaTask $task) => [
+            ->map(fn (SwaTask $task) => [
                 'id' => $task->id,
                 'task_name' => $task->task_name,
                 'task_type' => $task->task_type,
@@ -100,7 +101,7 @@ class SwaService
             ->latest()
             ->limit(10)
             ->get()
-            ->map(fn(SwaReport $report) => $this->reportSummary($report))
+            ->map(fn (SwaReport $report) => $this->reportSummary($report))
             ->values()
             ->all();
     }
@@ -113,7 +114,7 @@ class SwaService
             ->orderBy('event_date')
             ->orderBy('title')
             ->get()
-            ->map(fn(CalendarEvent $event) => [
+            ->map(fn (CalendarEvent $event) => [
                 'id' => $event->id,
                 'event_date' => optional($event->event_date)->toDateString(),
                 'title' => $event->title,
@@ -153,12 +154,12 @@ class SwaService
             'signatory_office' => $report->signatory_office,
             'signatory_titles' => $report->signatory_titles ?? [],
             'draft_rows' => $report->tasks
-                ->map(fn(SwaReportTask $task) => [
+                ->map(fn (SwaReportTask $task) => [
                     'sort_order' => (int) $task->sort_order,
                     'task_name' => $task->task_name,
                     'task_type' => $task->task_type,
                     'daily_values' => $task->dailyValues
-                        ->map(fn(SwaReportTaskDailyValue $value) => [
+                        ->map(fn (SwaReportTaskDailyValue $value) => [
                             'work_date' => optional($value->work_date)->toDateString(),
                             'numeric_value' => $task->task_type === 'countable'
                                 ? ($value->numeric_value !== null ? (float) $value->numeric_value : 0)
@@ -237,7 +238,7 @@ class SwaService
         }
 
         $workDays = collect($validated['work_days'])
-            ->map(fn($day) => strtolower((string) $day))
+            ->map(fn ($day) => strtolower((string) $day))
             ->unique()
             ->values();
 
@@ -285,14 +286,14 @@ class SwaService
             foreach ($tasks as $task) {
                 $row = $draftRows->get($task->sort_order);
 
-                if (!$row) {
+                if (! $row) {
                     throw ValidationException::withMessages([
                         'draft_rows' => 'Draft values are missing one or more task rows.',
                     ]);
                 }
 
                 $rowValues = collect($row['daily_values'])
-                    ->keyBy(fn(array $value) => Carbon::parse($value['work_date'])->toDateString());
+                    ->keyBy(fn (array $value) => Carbon::parse($value['work_date'])->toDateString());
 
                 if ($rowValues->keys()->sort()->values()->all() !== $expectedDates->sort()->values()->all()) {
                     throw ValidationException::withMessages([
@@ -338,7 +339,7 @@ class SwaService
         }
 
         $workDays = collect($validated['work_days'])
-            ->map(fn($day) => strtolower((string) $day))
+            ->map(fn ($day) => strtolower((string) $day))
             ->unique()
             ->values();
 
@@ -383,14 +384,14 @@ class SwaService
             foreach ($tasks as $task) {
                 $row = $draftRows->get($task->sort_order);
 
-                if (!$row) {
+                if (! $row) {
                     throw ValidationException::withMessages([
                         'draft_rows' => 'Draft values are missing one or more saved task rows.',
                     ]);
                 }
 
                 $rowValues = collect($row['daily_values'])
-                    ->keyBy(fn(array $value) => Carbon::parse($value['work_date'])->toDateString());
+                    ->keyBy(fn (array $value) => Carbon::parse($value['work_date'])->toDateString());
 
                 if ($rowValues->keys()->sort()->values()->all() !== $expectedDates->sort()->values()->all()) {
                     throw ValidationException::withMessages([
@@ -439,13 +440,13 @@ class SwaService
     {
         $start = Carbon::parse($startDate)->startOfDay();
         $end = Carbon::parse($endDate)->startOfDay();
-        $allowedDays = $workDays->map(fn($day) => strtolower((string) $day))->values();
+        $allowedDays = $workDays->map(fn ($day) => strtolower((string) $day))->values();
         $blockedDates = CalendarEvent::query()
             ->active()
             ->fullDay()
             ->betweenDates($start->toDateString(), $end->toDateString())
             ->pluck('event_date')
-            ->map(fn($date) => Carbon::parse($date)->toDateString())
+            ->map(fn ($date) => Carbon::parse($date)->toDateString())
             ->unique();
 
         $dates = collect();
@@ -454,7 +455,7 @@ class SwaService
         while ($cursor->lte($end)) {
             if (
                 $allowedDays->contains(strtolower($cursor->englishDayOfWeek))
-                && !$blockedDates->contains($cursor->toDateString())
+                && ! $blockedDates->contains($cursor->toDateString())
             ) {
                 $dates->push($cursor->toDateString());
             }

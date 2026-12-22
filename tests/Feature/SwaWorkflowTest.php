@@ -2,12 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Models\CalendarEvent;
 use App\Models\Employee;
+use App\Models\Signatory;
 use App\Models\SwaReport;
 use App\Models\SwaReportTask;
 use App\Models\SwaReportTaskDailyValue;
-use App\Models\CalendarEvent;
-use App\Models\Signatory;
 use App\Models\SwaTask;
 use App\Models\User;
 use Database\Seeders\PermissionsSeeder;
@@ -208,6 +208,99 @@ class SwaWorkflowTest extends TestCase
         $this->assertSame(['Employee Manager', 'Legacy Manager'], $employeeReport->signatory_titles);
     }
 
+    public function test_swa_signatory_office_fallback_omits_office_without_scope_titles(): void
+    {
+        /** @var User $admin */
+        $admin = User::factory()->createOne([
+            'username' => 'swa-scope-no-titles',
+            'office' => 'Scholarship Program',
+        ]);
+        $admin->assignRole('admin');
+
+        Signatory::query()->create([
+            'part' => 'A',
+            'name' => 'Ana Garcia',
+            'office' => 'Office of the Governor',
+            'title' => [
+                ['text' => 'Employee Manager', 'scopes' => ['employee_swa']],
+            ],
+        ]);
+
+        $this->actingAs($admin)
+            ->putJson('/api/swa/personal/tasks', ['tasks' => $this->taskPayload()])
+            ->assertOk();
+
+        $response = $this->actingAs($admin)
+            ->postJson('/api/swa/personal/reports', $this->reportPayload())
+            ->assertCreated()
+            ->assertJsonPath('data.signatory_show_office', false);
+
+        $report = SwaReport::query()->findOrFail($response->json('data.id'));
+        $this->assertSame([], $report->signatory_titles);
+        $this->assertNull($report->signatory_office);
+        $this->assertFalse($report->signatory_show_office);
+
+        $this->actingAs($admin)
+            ->getJson("/api/swa/personal/reports/{$report->id}")
+            ->assertOk()
+            ->assertJsonPath('data.signatory_office', null)
+            ->assertJsonPath('data.signatory_titles', [])
+            ->assertJsonPath('data.signatory_show_office', false);
+    }
+
+    public function test_swa_signatory_office_toggle_controls_scope_visibility(): void
+    {
+        /** @var User $admin */
+        $admin = User::factory()->createOne([
+            'username' => 'swa-office-toggle',
+            'office' => 'Scholarship Program',
+        ]);
+        $admin->assignRole('admin');
+
+        $officeHead = Signatory::query()->create([
+            'part' => 'A',
+            'name' => 'Ana Garcia',
+            'office' => 'Office of the Governor',
+            'title' => [
+                ['text' => 'Employee Manager', 'scopes' => ['employee_swa']],
+            ],
+            'office_scopes' => ['personal_swa'],
+        ]);
+
+        $this->actingAs($admin)
+            ->putJson('/api/swa/personal/tasks', ['tasks' => $this->taskPayload()])
+            ->assertOk();
+
+        $firstResponse = $this->actingAs($admin)
+            ->postJson('/api/swa/personal/reports', $this->reportPayload())
+            ->assertCreated()
+            ->assertJsonPath('data.signatory_show_office', true);
+
+        $firstReport = SwaReport::query()->findOrFail($firstResponse->json('data.id'));
+        $this->assertSame([], $firstReport->signatory_titles);
+        $this->assertSame('Office of the Governor', $firstReport->signatory_office);
+        $this->assertTrue($firstReport->signatory_show_office);
+
+        // Toggle office off, even though the head now has a Personal SWA title.
+        $officeHead->update([
+            'office_scopes' => [],
+            'title' => [
+                ['text' => 'Employee Manager', 'scopes' => ['employee_swa']],
+                ['text' => 'Personal Manager', 'scopes' => ['personal_swa']],
+            ],
+        ]);
+
+        $secondResponse = $this->actingAs($admin)
+            ->postJson('/api/swa/personal/reports', $this->reportPayload())
+            ->assertCreated()
+            ->assertJsonPath('data.signatory_show_office', false);
+
+        $secondReport = SwaReport::query()->findOrFail($secondResponse->json('data.id'));
+        $this->assertSame(['Personal Manager'], $secondReport->signatory_titles);
+        $this->assertNull($secondReport->signatory_office);
+        $this->assertFalse($secondReport->signatory_show_office);
+    }
+
     public function test_admin_can_update_and_delete_personal_swa(): void
     {
         /** @var User $admin */
@@ -402,7 +495,7 @@ class SwaWorkflowTest extends TestCase
             'draft_rows' => [
                 [
                     'sort_order' => 1,
-                    'daily_values' => collect($dates)->map(fn($date, $index) => [
+                    'daily_values' => collect($dates)->map(fn ($date, $index) => [
                         'work_date' => $date,
                         'numeric_value' => $index + 1,
                         'mark_value' => null,
@@ -410,7 +503,7 @@ class SwaWorkflowTest extends TestCase
                 ],
                 [
                     'sort_order' => 2,
-                    'daily_values' => collect($dates)->map(fn($date, $index) => [
+                    'daily_values' => collect($dates)->map(fn ($date, $index) => [
                         'work_date' => $date,
                         'numeric_value' => ($index + 1) * 2,
                         'mark_value' => null,
@@ -418,7 +511,7 @@ class SwaWorkflowTest extends TestCase
                 ],
                 [
                     'sort_order' => 3,
-                    'daily_values' => collect($dates)->map(fn($date, $index) => [
+                    'daily_values' => collect($dates)->map(fn ($date, $index) => [
                         'work_date' => $date,
                         'numeric_value' => null,
                         'mark_value' => $index % 2 === 0 ? 'check' : 'dash',
@@ -426,7 +519,7 @@ class SwaWorkflowTest extends TestCase
                 ],
                 [
                     'sort_order' => 4,
-                    'daily_values' => collect($dates)->map(fn($date, $index) => [
+                    'daily_values' => collect($dates)->map(fn ($date, $index) => [
                         'work_date' => $date,
                         'numeric_value' => ($index + 1) * 3,
                         'mark_value' => null,
@@ -434,7 +527,7 @@ class SwaWorkflowTest extends TestCase
                 ],
                 [
                     'sort_order' => 5,
-                    'daily_values' => collect($dates)->map(fn($date, $index) => [
+                    'daily_values' => collect($dates)->map(fn ($date, $index) => [
                         'work_date' => $date,
                         'numeric_value' => null,
                         'mark_value' => $index % 2 === 0 ? 'dash' : 'check',
