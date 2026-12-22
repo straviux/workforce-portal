@@ -873,7 +873,7 @@ async function openSavedReportPreview(report) {
         });
         const safeName = String(props.subject?.display_name ?? `SWA_${report.id}`).replace(/\s+/g, '_');
         const title = `SWA-${safeName}-${dayjs(reportDetail.period_start_date).format('YYYYMMDD')}`;
-        const bodyHtml = `<style>@page { margin: 8mm 8mm; } @media screen { body { padding: 8mm 8mm; font-family: Arial, Helvetica, sans-serif; } } @media print { body { padding: 0; font-family: Arial, Helvetica, sans-serif; } } ${swaReportTemplateCss}</style>${reportHtml}`;
+        const bodyHtml = `<style>@page { margin: 8mm 8mm; } @media screen { body { padding: 8mm 8mm; min-width: 0; font-family: Arial, Helvetica, sans-serif; } } @media print { body { padding: 0; min-width: 0; font-family: Arial, Helvetica, sans-serif; } } ${swaReportTemplateCss}</style>${reportHtml}`;
 
         pdfPreview.title = title;
         pdfPreview.bodyHtml = bodyHtml;
