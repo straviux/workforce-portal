@@ -1,4 +1,4 @@
-import{r as e}from"./runtime-dom.esm-bundler-CHpC2xaF.js";import{t}from"./safeHtml-BofcksxU.js";import{r as n}from"./PdfPreviewModal-hpank8WF.js";function r(n,r={}){let i=document.createElement(`div`),a=e(n,r);a.directive(`safe-html`,t),a.mount(i);let o=i.innerHTML;return a.unmount(),o}function i(){let e=(e,t=`Document`,r=`a4`)=>`<!DOCTYPE html>
+import{r as e}from"./runtime-dom.esm-bundler-CHpC2xaF.js";import{t}from"./safeHtml-BofcksxU.js";import{r as n}from"./PdfPreviewModal-CwsKROHx.js";function r(n,r={}){let i=document.createElement(`div`),a=e(n,r);a.directive(`safe-html`,t),a.mount(i);let o=i.innerHTML;return a.unmount(),o}function i(){let e=(e,t=`Document`,r=`a4`)=>`<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
