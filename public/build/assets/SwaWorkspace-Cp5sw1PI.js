@@ -1,4 +1,4 @@
-import{r as e}from"./chunk-7ZXdHUL4.js";import{t}from"./axios-CXpDOz9f.js";import{E as n,G as r,H as i,N as a,P as o,U as s,V as c,X as l,b as ee,c as u,ft as d,g as f,h as te,ht as p,j as m,k as h,l as g,mt as ne,o as _,pt as re,q as v,r as y,s as b,u as x}from"./runtime-core.esm-bundler-7RipM9Q3.js";import{a as ie}from"./runtime-dom.esm-bundler-CHpC2xaF.js";import{a as ae}from"./dist-BO9zXGmV.js";import{n as oe}from"./usetoast-QNkLEtka.js";import{t as S}from"./dayjs.min-BWiVzJcI.js";import{t as se}from"./contextmenu-D_C6EqU6.js";import{n as ce,o as le,r as ue,s as de}from"./officeSignatory-DaN31KFN.js";import{n as fe}from"./PdfPreviewModal-hpank8WF.js";import{n as pe,t as me}from"./usePdfPrint-CZJyGr9Y.js";import{t as he}from"./SwaReportTemplate-D10oBn6r.js";var C=e(S()),ge=`.swa-sheet {
+import{r as e}from"./chunk-7ZXdHUL4.js";import{t}from"./axios-CXpDOz9f.js";import{E as n,G as r,H as i,N as a,P as o,U as s,V as c,X as l,b as ee,c as u,ft as d,g as f,h as te,ht as p,j as m,k as h,l as g,mt as ne,o as _,pt as re,q as v,r as y,s as b,u as x}from"./runtime-core.esm-bundler-7RipM9Q3.js";import{a as ie}from"./runtime-dom.esm-bundler-CHpC2xaF.js";import{a as ae}from"./dist-BO9zXGmV.js";import{n as oe}from"./usetoast-QNkLEtka.js";import{t as S}from"./dayjs.min-BWiVzJcI.js";import{t as se}from"./contextmenu-D_C6EqU6.js";import{n as ce,o as le,r as ue,s as de}from"./officeSignatory-DaN31KFN.js";import{n as fe}from"./PdfPreviewModal-hpank8WF.js";import{n as pe,t as me}from"./usePdfPrint-CZJyGr9Y.js";import{t as he}from"./SwaReportTemplate-B38Mexkh.js";var C=e(S()),ge=`.swa-sheet {
     width: 194mm;
     max-width: 100%;
     margin: 0 auto;
@@ -67,7 +67,7 @@ import{r as e}from"./chunk-7ZXdHUL4.js";import{t}from"./axios-CXpDOz9f.js";impor
 /* Keep the rows compact so a full 31-day report and its signatories fit on
  * the same A4 page. */
 .swa-layout-table td {
-    height: 19px;
+    height: 21px;
 }
 
 /* Slanted task headers, matching the SWA paper form.
@@ -143,7 +143,7 @@ import{r as e}from"./chunk-7ZXdHUL4.js";import{t}from"./axios-CXpDOz9f.js";impor
 
 .swa-task-header__text {
     position: absolute;
-    left: 50px;
+    left: 60px;
     bottom: 0;
     display: block;
     width: 112px;
@@ -217,7 +217,7 @@ import{r as e}from"./chunk-7ZXdHUL4.js";import{t}from"./axios-CXpDOz9f.js";impor
     max-width: 100%;
     margin: 0 auto !important;
     text-indent: 36px;
-    margin-top: 12px !important;
+    margin-top: 8px !important;
     padding: 0;
     font-size: 9pt;
     line-height: 1.25;
@@ -231,12 +231,12 @@ import{r as e}from"./chunk-7ZXdHUL4.js";import{t}from"./axios-CXpDOz9f.js";impor
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 56px;
-    margin-top: 22px;
+    margin-top: 16px;
 }
 
 .swa-signature-label {
     font-size: 12px;
-    margin-bottom: 32px !important;
+    margin-bottom: 24px !important;
 }
 
 .swa-signature-line {

@@ -67,7 +67,7 @@
 /* Keep the rows compact so a full 31-day report and its signatories fit on
  * the same A4 page. */
 .swa-layout-table td {
-    height: 19px;
+    height: 21px;
 }
 
 /* Slanted task headers, matching the SWA paper form.
@@ -143,7 +143,7 @@
 
 .swa-task-header__text {
     position: absolute;
-    left: 50px;
+    left: 60px;
     bottom: 0;
     display: block;
     width: 112px;
@@ -217,7 +217,7 @@
     max-width: 100%;
     margin: 0 auto !important;
     text-indent: 36px;
-    margin-top: 12px !important;
+    margin-top: 8px !important;
     padding: 0;
     font-size: 9pt;
     line-height: 1.25;
@@ -231,12 +231,12 @@
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 56px;
-    margin-top: 22px;
+    margin-top: 16px;
 }
 
 .swa-signature-label {
     font-size: 12px;
-    margin-bottom: 32px !important;
+    margin-bottom: 24px !important;
 }
 
 .swa-signature-line {
