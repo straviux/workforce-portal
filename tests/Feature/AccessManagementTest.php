@@ -162,7 +162,7 @@ class AccessManagementTest extends TestCase
             ->assertJsonPath('data.subject_lastname', 'Santos')
             ->assertJsonPath('data.signatory_name', 'Juan Dela Cruz')
             ->assertJsonPath('data.signatory_titles', ['Administrative Officer V'])
-            ->assertJsonPath('data.signatory_name_underline', false)
+            ->assertJsonPath('data.signatory_name_underline', true)
             ->assertJsonPath('data.signatory_show_designation', true)
             ->assertJsonPath('data.signatory_show_office', true)
             ->assertJsonPath('data.signatory_info_order', 'designation_first');
@@ -180,7 +180,7 @@ class AccessManagementTest extends TestCase
 
         $savedCertification = Certification::query()->sole();
         $this->assertSame(['Administrative Officer V'], $savedCertification->signatory_titles);
-        $this->assertFalse($savedCertification->signatory_name_underline);
+        $this->assertTrue($savedCertification->signatory_name_underline);
         $this->assertTrue($savedCertification->signatory_show_designation);
         $this->assertTrue($savedCertification->signatory_show_office);
         $this->assertSame('designation_first', $savedCertification->signatory_info_order);
@@ -196,7 +196,7 @@ class AccessManagementTest extends TestCase
             ->assertJsonPath('data.0.subject_middlename', 'Mae')
             ->assertJsonPath('data.0.subject_lastname', 'Santos')
             ->assertJsonPath('data.0.signatory_titles', ['Administrative Officer V'])
-            ->assertJsonPath('data.0.signatory_name_underline', false)
+            ->assertJsonPath('data.0.signatory_name_underline', true)
             ->assertJsonPath('data.0.signatory_show_designation', true)
             ->assertJsonPath('data.0.signatory_info_order', 'designation_first')
             ->assertJsonPath('office_heads.0.name', 'Juan Dela Cruz')
@@ -325,7 +325,7 @@ class AccessManagementTest extends TestCase
             ->assertJsonPath('data.subject_lastname', 'Lopez')
             ->assertJsonPath('data.signatory_name', 'Maria R. Perez')
             ->assertJsonPath('data.signatory_titles', ['Provincial Administrator'])
-            ->assertJsonPath('data.signatory_name_underline', false)
+            ->assertJsonPath('data.signatory_name_underline', true)
             ->assertJsonPath('data.signatory_show_designation', true)
             ->assertJsonPath('data.signatory_show_office', true)
             ->assertJsonPath('data.signatory_info_order', 'designation_first');
@@ -340,7 +340,7 @@ class AccessManagementTest extends TestCase
         $this->assertSame('Maria R. Perez', $certification->signatory_name);
         $this->assertSame('Provincial Administrator Office', $certification->signatory_office);
         $this->assertSame(['Provincial Administrator'], $certification->signatory_titles);
-        $this->assertFalse($certification->signatory_name_underline);
+        $this->assertTrue($certification->signatory_name_underline);
         $this->assertTrue($certification->signatory_show_designation);
         $this->assertTrue($certification->signatory_show_office);
         $this->assertSame('designation_first', $certification->signatory_info_order);

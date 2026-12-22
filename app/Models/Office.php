@@ -123,9 +123,9 @@ class Office extends Model
      * scope, all of its titles. The office line follows the head's
      * per-scope "Include office" toggle, with a fallback to the old
      * title-based behavior for rows without explicit toggles. The
-     * display flags are fixed (no underline, designation first):
-     * per-document-type defaults were deleted, so there is nothing left
-     * to configure per type.
+     * display flags are fixed (underline the reviewer name, designation
+     * first): per-document-type defaults were deleted, so there is
+     * nothing left to configure per type.
      *
      * Returns null when no Part A office head exists at all; callers must
      * refuse generation in that case (there is no signatory to freeze).
@@ -149,7 +149,7 @@ class Office extends Model
             'signatory_name' => $head->name,
             'signatory_office' => $showOffice ? $head->office : null,
             'signatory_titles' => $titles,
-            'signatory_name_underline' => false,
+            'signatory_name_underline' => true,
             'signatory_show_designation' => true,
             'signatory_show_office' => $showOffice,
             'signatory_info_order' => 'designation_first',

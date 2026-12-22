@@ -467,6 +467,7 @@ function printCertification(certification) {
     );
     const printableCertification = {
         ...certification,
+        signatory_name_underline: true,
         signatory_show_office: officeVisibility.showOffice,
         signatory_office: officeVisibility.showOffice
             ? (officeVisibility.head?.office ?? certification.signatory_office)

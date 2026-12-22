@@ -73,7 +73,7 @@ class SwaWorkflowTest extends TestCase
             ->assertCreated()
             ->assertJsonPath('data.module_type', 'personal')
             ->assertJsonPath('data.task_count', 5)
-            ->assertJsonPath('data.signatory_name_underline', false)
+            ->assertJsonPath('data.signatory_name_underline', true)
             ->assertJsonPath('data.signatory_show_designation', true)
             ->assertJsonPath('data.signatory_show_office', true)
             ->assertJsonPath('data.signatory_info_order', 'designation_first');
@@ -91,7 +91,7 @@ class SwaWorkflowTest extends TestCase
         $this->assertSame(5, SwaReportTask::query()->count());
         $this->assertSame(15, SwaReportTaskDailyValue::query()->count());
         $this->assertSame(['Program Manager', 'Scholarship Coordinator'], SwaReport::query()->value('signatory_titles'));
-        $this->assertFalse((bool) SwaReport::query()->value('signatory_name_underline'));
+        $this->assertTrue((bool) SwaReport::query()->value('signatory_name_underline'));
         $this->assertTrue((bool) SwaReport::query()->value('signatory_show_designation'));
         $this->assertTrue((bool) SwaReport::query()->value('signatory_show_office'));
         $this->assertSame('designation_first', SwaReport::query()->value('signatory_info_order'));
@@ -332,7 +332,7 @@ class SwaWorkflowTest extends TestCase
             ->assertJsonPath('data.id', $reportId)
             ->assertJsonPath('data.period_start_date', '2026-04-06')
             ->assertJsonPath('data.period_end_date', '2026-04-08')
-            ->assertJsonPath('data.signatory_name_underline', false)
+            ->assertJsonPath('data.signatory_name_underline', true)
             ->assertJsonPath('data.signatory_show_designation', true)
             ->assertJsonPath('data.signatory_show_office', true)
             ->assertJsonPath('data.signatory_info_order', 'designation_first');
@@ -345,7 +345,7 @@ class SwaWorkflowTest extends TestCase
         // Re-saving re-freezes the snapshot from the office head (both of
         // its plain titles), with the fixed display flags.
         $this->assertSame(['Program Manager', 'Scholarship Coordinator'], $report->signatory_titles);
-        $this->assertFalse($report->signatory_name_underline);
+        $this->assertTrue($report->signatory_name_underline);
         $this->assertTrue($report->signatory_show_designation);
         $this->assertTrue($report->signatory_show_office);
         $this->assertSame('designation_first', $report->signatory_info_order);

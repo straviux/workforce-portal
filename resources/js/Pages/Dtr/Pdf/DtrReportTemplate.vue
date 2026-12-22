@@ -328,7 +328,7 @@ const props = defineProps({
     reviewerName: { type: String, default: "______________________________" },
     reviewerTitles: { type: Array, default: () => ["Program Manager"] },
     reviewerOffice: { type: String, default: "" },
-    reviewerNameUnderline: { type: Boolean, default: false },
+    reviewerNameUnderline: { type: Boolean, default: true },
     reviewerShowDesignation: { type: Boolean, default: true },
     reviewerShowOffice: { type: Boolean, default: true },
     reviewerInfoOrder: { type: String, default: "designation_first" },

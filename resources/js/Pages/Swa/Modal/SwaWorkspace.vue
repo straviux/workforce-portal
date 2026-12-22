@@ -860,7 +860,7 @@ async function openSavedReportPreview(report) {
             reviewerOffice: formatUpperText(reportDetail.signatory_office)
                 || formatUpperText(officeVisibility.head?.office)
                 || reviewerOffice.value,
-            reviewerNameUnderline: reportDetail.signatory_name_underline !== false,
+            reviewerNameUnderline: true,
             reviewerShowDesignation: reportDetail.signatory_show_designation !== false,
             reviewerShowOffice: officeVisibility.showOffice,
             reviewerInfoOrder: reportDetail.signatory_info_order === 'office_first' ? 'office_first' : 'designation_first',

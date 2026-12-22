@@ -194,7 +194,7 @@ export function resolveOfficeDisplay(officeHeads, offices, office = null, scope 
     return {
         head,
         titles,
-        underline: false,
+        underline: true,
         showDesignation: true,
         showOffice,
         infoOrder: 'designation_first',
