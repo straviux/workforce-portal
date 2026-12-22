@@ -254,7 +254,12 @@ import ContextMenu from 'primevue/contextmenu';
 import { renderVueTemplate, usePdfPrint } from '@/composables/usePdfPrint';
 import PdfPreviewModal from '@/Pages/EmployeeFundTransactions/Modal/PdfPreviewModal.vue';
 import DtrReportTemplate from '@/Pages/Dtr/Pdf/DtrReportTemplate.vue';
-import { fetchOffices, resolveOfficeDisplay, defaultDisplayLines } from '@/Composables/officeSignatory';
+import {
+    fetchOffices,
+    resolveOfficeDisplay,
+    defaultDisplayLines,
+    resolveSavedOfficeVisibility,
+} from '@/Composables/officeSignatory';
 import dtrReportTemplateCss from '@/Pages/Dtr/Pdf/dtr-report-template.css?raw';
 
 const props = defineProps({
@@ -578,6 +583,12 @@ async function openSavedReportPreview(report) {
     try {
         const { data } = await axios.get(savedReportEndpoint(report.id));
         const reportDetail = data.data;
+        const officeVisibility = resolveSavedOfficeVisibility(
+            props.officeHeads,
+            reportDetail.office_head_signatory_id,
+            'dtr',
+            reportDetail.signatory_show_office !== false,
+        );
         const blockedEvents = getBlockedEventsInRange(reportDetail.period_start_date, reportDetail.period_end_date);
         const documentRows = buildDtrDocumentRows(
             reportDetail.period_start_date,
@@ -595,10 +606,12 @@ async function openSavedReportPreview(report) {
             reviewerTitles: reportDetail.office_head_signatory_id
                 ? formatPlainList(reportDetail.signatory_titles)
                 : reviewerTitles.value,
-            reviewerOffice: formatPlainText(reportDetail.signatory_office) || reviewerOffice.value,
+            reviewerOffice: formatPlainText(reportDetail.signatory_office)
+                || formatPlainText(officeVisibility.head?.office)
+                || reviewerOffice.value,
             reviewerNameUnderline: reportDetail.signatory_name_underline !== false,
             reviewerShowDesignation: reportDetail.signatory_show_designation !== false,
-            reviewerShowOffice: reportDetail.signatory_show_office !== false,
+            reviewerShowOffice: officeVisibility.showOffice,
             reviewerInfoOrder: reportDetail.signatory_info_order === 'office_first' ? 'office_first' : 'designation_first',
             documentPeriodLabel: formatDtrPeriodLabel(reportDetail.period_start_date, reportDetail.period_end_date),
         });

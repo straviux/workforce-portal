@@ -201,6 +201,30 @@ export function resolveOfficeDisplay(officeHeads, offices, office = null, scope 
     };
 }
 
+/**
+ * For a saved document, resolve the current Include office state of the
+ * office head it points at. Saved snapshots keep the name/titles/office text
+ * frozen, but the per-document office toggle should still control whether
+ * that frozen office line prints. Null office_scopes falls back to the
+ * snapshot's own show_office flag.
+ */
+export function resolveSavedOfficeVisibility(officeHeads, headId, scope, fallback = true) {
+    const head = (officeHeads ?? []).find((entry) => Number(entry?.id) === Number(headId)) ?? null;
+
+    if (!head) {
+        return { head: null, showOffice: fallback };
+    }
+
+    const officeScopes = normalizeOfficeScopes(head.office_scopes ?? head.officeScopes);
+
+    return {
+        head,
+        showOffice: scope === null || (officeScopes !== null
+            ? officeScopes.includes(scope)
+            : fallback),
+    };
+}
+
 /** Detail lines (titles + office) for a resolved display block, in order. */
 export function defaultDisplayLines(display) {
     if (!display?.head) return [];

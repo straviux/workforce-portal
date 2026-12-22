@@ -378,7 +378,12 @@ import ContextMenu from 'primevue/contextmenu';
 import { renderVueTemplate, usePdfPrint } from '@/composables/usePdfPrint';
 import PdfPreviewModal from '@/Pages/EmployeeFundTransactions/Modal/PdfPreviewModal.vue';
 import SwaReportTemplate from '@/Pages/Swa/Pdf/SwaReportTemplate.vue';
-import { fetchOffices, resolveOfficeDisplay, defaultDisplayLines } from '@/Composables/officeSignatory';
+import {
+    fetchOffices,
+    resolveOfficeDisplay,
+    defaultDisplayLines,
+    resolveSavedOfficeVisibility,
+} from '@/Composables/officeSignatory';
 import swaReportTemplateCss from '@/Pages/Swa/Pdf/swa-report-template.css?raw';
 
 const props = defineProps({
@@ -827,6 +832,12 @@ async function openSavedReportPreview(report) {
     try {
         const { data } = await axios.get(savedReportEndpoint(report.id));
         const reportDetail = data.data;
+        const officeVisibility = resolveSavedOfficeVisibility(
+            props.officeHeads,
+            reportDetail.office_head_signatory_id,
+            swaSignatoryScope.value,
+            reportDetail.signatory_show_office !== false,
+        );
         const reportRows = reportDetail.draft_rows ?? [];
         const blockedEvents = getBlockedEventsInRange(reportDetail.period_start_date, reportDetail.period_end_date);
         const documentRows = buildSwaDocumentRows(
@@ -846,10 +857,12 @@ async function openSavedReportPreview(report) {
             reviewerTitles: reportDetail.office_head_signatory_id
                 ? formatUpperList(reportDetail.signatory_titles)
                 : reviewerTitles.value,
-            reviewerOffice: formatUpperText(reportDetail.signatory_office) || reviewerOffice.value,
+            reviewerOffice: formatUpperText(reportDetail.signatory_office)
+                || formatUpperText(officeVisibility.head?.office)
+                || reviewerOffice.value,
             reviewerNameUnderline: reportDetail.signatory_name_underline !== false,
             reviewerShowDesignation: reportDetail.signatory_show_designation !== false,
-            reviewerShowOffice: reportDetail.signatory_show_office !== false,
+            reviewerShowOffice: officeVisibility.showOffice,
             reviewerInfoOrder: reportDetail.signatory_info_order === 'office_first' ? 'office_first' : 'designation_first',
             documentPeriodLabel: formatSwaPeriodLabel(reportDetail.period_start_date, reportDetail.period_end_date),
             editable: false,

@@ -218,6 +218,7 @@ import {
     buildCertificationSubjectName,
 } from '@/Pages/Certifications/support/subjectName';
 import { useActionButton } from '@/Composables/useActionButton';
+import { resolveSavedOfficeVisibility } from '@/Composables/officeSignatory';
 
 defineOptions({ layout: WorkforceLayout });
 
@@ -458,8 +459,21 @@ async function handleDelete() {
 }
 
 function printCertification(certification) {
+    const officeVisibility = resolveSavedOfficeVisibility(
+        officeHeads.value,
+        certification.office_head_signatory_id,
+        'certification',
+        certification.signatory_show_office !== false,
+    );
+    const printableCertification = {
+        ...certification,
+        signatory_show_office: officeVisibility.showOffice,
+        signatory_office: officeVisibility.showOffice
+            ? (officeVisibility.head?.office ?? certification.signatory_office)
+            : certification.signatory_office,
+    };
     const certificationHtml = renderVueTemplate(NonRosCertificationTemplate, {
-        certification,
+        certification: printableCertification,
         officeLogoUrl: officeLogoForPdf.value,
     });
 
