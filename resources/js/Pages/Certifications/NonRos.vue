@@ -52,79 +52,54 @@
                 ? 's' : '' }}
         </p>
 
-        <div class="overflow-hidden ios-card"
-            style="border-radius:1.5rem;border:1px solid var(--p-datatable-border-color);">
-            <DataTable v-model:contextMenuSelection="contextMenuCertification" :value="certifications"
-                :loading="loading" contextMenu showGridlines stripedRows scrollable lazy
-                @row-contextmenu="openRowContextMenu" :totalRecords="pagination.filtered_total"
-                :rows="pagination.per_page" :first="paginatorFirst" paginator @page="onPage"
-                :rowsPerPageOptions="[15, 25, 50]" scrollHeight="65vh"
-                paginatorTemplate="FirstPageLink PrevPageLink PageLinks NextPageLink LastPageLink RowsPerPageDropdown"
-                :pt="{
-                    root: { style: 'border-radius:0;border:none;' },
-                    tableContainer: { style: 'border-radius:0;' },
-                    paginator: { style: 'border:none;border-top:1px solid var(--p-datatable-border-color);' }
-                }">
-                <template #empty>
-                    <div class="text-center py-12 text-surface-400">
-                        <AppIcon name="FilePen" :size="36" class="block mb-3" />
-                        <p class="text-sm">No saved certifications found.</p>
+        <div class="ios-card p-4">
+            <div v-if="loading && !certifications.length" class="text-center py-8 text-surface-400">
+                <AppIcon name="LoaderCircle" :size="36" class="animate-spin block mb-3" />
+                <p class="text-sm">Loading certifications…</p>
+            </div>
+
+            <div v-else-if="certifications.length" class="space-y-3">
+                <div v-for="certification in certifications" :key="certification.id"
+                    class="rounded-2xl border border-surface-200 dark:border-surface-800 px-4 py-3 flex items-start justify-between gap-3 flex-wrap"
+                    @contextmenu.prevent="openRowMenu($event, certification)">
+                    <div class="flex-1 min-w-0">
+                        <p class="text-sm font-medium text-surface-800 dark:text-surface-100">
+                            {{ formatSubjectDisplayName(certification) }}
+                        </p>
+                        <p class="text-xs text-surface-400 mt-1">
+                            {{ [certification.designation, certification.office].filter(Boolean).join(' · ') || '—' }}
+                        </p>
+                        <p class="text-xs text-surface-400 mt-1">
+                            Saved {{ formatDateTime(certification.created_at) }}
+                            <span v-if="certification.creator?.name">· {{ certification.creator.name }}</span>
+                        </p>
                     </div>
-                </template>
 
-                <Column field="subject_lastname" header="Name" style="min-width:220px;">
-                    <template #body="{ data }">
-                        <div>
-                            <p class="font-medium text-surface-800 dark:text-surface-100">{{
-                                formatSubjectDisplayName(data) }}</p>
-                            <p class="text-xs text-surface-400">Saved {{ formatDateTime(data.created_at)
-                            }}</p>
-                        </div>
-                    </template>
-                </Column>
+                    <div class="flex items-center gap-2 flex-wrap flex-shrink-0">
+                        <Tag :value="`Issued ${formatDate(certification.issued_date)}`" severity="info" />
+                        <Tag v-if="certification.signatory_name" :value="certification.signatory_name"
+                            severity="secondary" />
+                    </div>
 
-                <Column field="designation" header="Designation" style="min-width:220px;" />
+                    <div class="flex-1 flex justify-end">
+                        <Button label="Actions" severity="secondary" text rounded size="small"
+                            @click="(e) => openRowMenu(e, certification)"><template #icon><AppIcon name="Settings2" /></template></Button>
+                    </div>
+                </div>
+            </div>
 
-                <Column field="office" header="Office" style="min-width:200px;" />
+            <div v-else class="text-center py-8 text-surface-400">
+                <AppIcon name="FilePen" :size="36" class="block mb-3" />
+                <p class="text-sm">No saved certifications found.</p>
+            </div>
 
-                <Column header="Signatory" style="min-width:190px;">
-                    <template #body="{ data }">
-                        <div>
-                            <p class="font-medium text-surface-800 dark:text-surface-100">{{
-                                data.signatory_name }}</p>
-                            <p class="text-xs text-surface-400">{{ data.signatory_office || '—' }}</p>
-                        </div>
-                    </template>
-                </Column>
-
-                <Column header="Issued Date" style="min-width:140px;">
-                    <template #body="{ data }">
-                        <span>{{ formatDate(data.issued_date) }}</span>
-                    </template>
-                </Column>
-
-                <Column header="Created By" style="min-width:160px;">
-                    <template #body="{ data }">
-                        <span>{{ data.creator?.name || '—' }}</span>
-                    </template>
-                </Column>
-
-                <Column header="" style="width:140px;min-width:140px;" frozen alignFrozen="right">
-                    <template #body="{ data }">
-                        <div class="flex items-center justify-end gap-1">
-                            <Button text severity="info"
-                                @click="printCertification(data)" v-tooltip="'Print'"><template #icon><AppIcon name="Printer" /></template></Button>
-                            <Button severity="secondary" text
-                                v-tooltip="'More Actions'" size="small"
-                                @click="openRowMenu($event, data)"><template #icon><AppIcon name="EllipsisVertical" /></template></Button>
-                        </div>
-                    </template>
-                </Column>
-            </DataTable>
+            <Paginator v-if="certifications.length" class="mt-4" :rows="pagination.per_page"
+                :totalRecords="pagination.filtered_total" :first="paginatorFirst"
+                :rowsPerPageOptions="[15, 25, 50]" @page="onPage" />
         </div>
     </div>
 
-    <ContextMenu ref="contextMenuRef" :model="rowMenuItems" @hide="contextMenuCertification = null">
+    <ContextMenu ref="contextMenuRef" :model="rowMenuItems">
         <template #item="{ item, label, props }">
             <a v-bind="props.action">
                 <AppIcon v-if="item.iconName" :name="item.iconName" :size="16" class="mr-2 shrink-0" />
@@ -151,6 +126,7 @@
 import { computed, onMounted, reactive, ref } from 'vue';
 import { Head, Link, usePage } from '@inertiajs/vue3';
 import ContextMenu from 'primevue/contextmenu';
+import Paginator from 'primevue/paginator';
 import axios from 'axios';
 import { useToast } from 'primevue/usetoast';
 import WorkforceLayout from '@/Layouts/WorkforceLayout.vue';
@@ -188,7 +164,6 @@ const showDeleteModal = ref(false);
 const certificationModalMode = ref('create');
 const selectedCertification = ref(null);
 const contextMenuRef = ref(null);
-const contextMenuCertification = ref(null);
 
 const pagination = reactive({
     filtered_total: 0,
@@ -317,15 +292,7 @@ function showContextMenu(mouseEvent) {
 
 function openRowMenu(event, certification) {
     selectedCertification.value = certification;
-    contextMenuCertification.value = certification;
     showContextMenu(event);
-}
-
-function openRowContextMenu(event) {
-    event.originalEvent.preventDefault();
-    selectedCertification.value = event.data;
-    contextMenuCertification.value = event.data;
-    showContextMenu(event.originalEvent);
 }
 
 function onSaved() {
