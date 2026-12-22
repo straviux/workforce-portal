@@ -51,7 +51,9 @@
 }
 
 .swa-layout-table {
-    width: 100%;
+    /* Match the revision footer width: 82% of the printable page area. */
+    width: 82vw;
+    max-width: 100%;
     border-collapse: collapse;
     table-layout: fixed;
     font-size: 11px;
@@ -65,7 +67,7 @@
 /* Keep the rows compact so a full 31-day report and its signatories fit on
  * the same A4 page. */
 .swa-layout-table td {
-    height: 26px;
+    height: 19px;
 }
 
 /* Slanted task headers, matching the SWA paper form.
@@ -124,6 +126,7 @@
 }
 
 .swa-layout-table thead .swa-task-header--trailing {
+    width: 20pt;
     border-right: 1px solid #111827;
 }
 
