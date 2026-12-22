@@ -105,13 +105,7 @@
                             task5?.task_name
                         }}</span>
                     </th>
-                    <th
-                        class="swa-task-header swa-task-header--trailing"
-                        :style="{
-                            '--swa-slant-angle': `${trailingHeaderSlantAngleDeg}deg`,
-                            '--swa-divider-length': `${trailingHeaderDividerLengthPx}px`,
-                        }"
-                    >
+                    <th class="swa-task-header swa-task-header--trailing">
                         <span
                             class="swa-task-header__divider"
                             aria-hidden="true"
@@ -748,10 +742,6 @@ const TASK_HEADER_MIN_HEIGHT_PX = 96;
 // area; this is only used to derive the diagonal angle and rule length from
 // the header height. The table CSS controls the actual cell width.
 const TASK_HEADER_COLUMN_WIDTH_PX = 108;
-// The narrow trailing column is 20pt wide; keep its diagonal aligned with
-// its own steeper cell aspect ratio.
-const TASK_HEADER_TRAILING_WIDTH_PX = (20 * 96) / 72;
-
 const headerHeightPx = computed(() => {
     const titles = [
         task1.value,
@@ -775,19 +765,6 @@ const headerSlantAngleDeg = computed(
 
 const headerDividerLengthPx = computed(() =>
     Math.hypot(headerHeightPx.value, TASK_HEADER_COLUMN_WIDTH_PX),
-);
-
-const trailingHeaderSlantAngleDeg = computed(
-    () =>
-        Math.atan2(
-            headerHeightPx.value,
-            TASK_HEADER_TRAILING_WIDTH_PX,
-        ) *
-        (180 / Math.PI),
-);
-
-const trailingHeaderDividerLengthPx = computed(() =>
-    Math.hypot(headerHeightPx.value, TASK_HEADER_TRAILING_WIDTH_PX),
 );
 
 function estimateSlantedTitleHeight(title) {

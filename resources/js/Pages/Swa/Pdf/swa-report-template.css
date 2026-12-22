@@ -213,18 +213,20 @@
 }
 
 .swa-attestation {
-    width: 100%;
+    width: 82vw;
+    max-width: 100%;
     margin: 0 auto !important;
     text-indent: 36px;
     margin-top: 12px !important;
-    padding: 0 32px;
+    padding: 0;
     font-size: 9pt;
     line-height: 1.25;
     text-align: justify;
 }
 
 .swa-signatures {
-    width: 100%;
+    width: 82vw;
+    max-width: 100%;
     margin: 0 auto;
     display: grid;
     grid-template-columns: 1fr 1fr;
