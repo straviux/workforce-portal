@@ -146,6 +146,12 @@
                             :value="`${formatShortDate(event.event_date)} · ${event.title}${isHalfDayEvent(event) ? ` (${event.day_portion.toUpperCase()} only)` : ''}`"
                             severity="warn" />
                     </div>
+                    <div class="mt-4 flex items-center gap-3">
+                        <ToggleSwitch v-model="useEventTitles" inputId="dtr-use-event-titles" />
+                        <label for="dtr-use-event-titles" class="text-sm text-amber-800/80 dark:text-amber-100/80">
+                            Use event titles on the DTR instead of HOLIDAY / WORK SUSPENSION
+                        </label>
+                    </div>
                 </div>
 
                 <div v-if="!hasValidScheduleSelection"
@@ -508,6 +514,35 @@ const blockedDateSet = computed(() => new Set(blockedEventsInRange.value
 const halfDayPortionByDate = computed(() => new Map(blockedEventsInRange.value
     .filter(isHalfDayEvent)
     .map((event) => [event.event_date, event.day_portion])));
+
+// Label mode for special rows on the printed DTR: the generic event type
+// (HOLIDAY / WORK SUSPENSION) or the event's own title. Remembered on the
+// device, like the paper size.
+const EVENT_TITLES_STORAGE_KEY = 'dtr:use-event-titles';
+const useEventTitles = ref(loadUseEventTitles());
+
+function loadUseEventTitles() {
+    if (typeof window === 'undefined') return false;
+
+    return window.localStorage.getItem(EVENT_TITLES_STORAGE_KEY) === '1';
+}
+
+watch(useEventTitles, (value) => {
+    if (typeof window !== 'undefined') {
+        window.localStorage.setItem(EVENT_TITLES_STORAGE_KEY, value ? '1' : '0');
+    }
+});
+
+function eventLabelFor(event) {
+    if (!event) return null;
+
+    if (useEventTitles.value) {
+        return formatPlainText(event.title)?.toUpperCase()
+            || (event.event_type === 'work_suspension' ? 'WORK SUSPENSION' : 'HOLIDAY');
+    }
+
+    return event.event_type === 'work_suspension' ? 'WORK SUSPENSION' : 'HOLIDAY';
+}
 const preparedByOffice = computed(() => formatUpperText(props.subject?.office) || 'SCHOLARSHIP PROGRAM');
 const preparedByName = computed(() => formatUpperText(props.subject?.display_name) || '______________________________');
 const preparedByTitle = computed(() => formatUpperText(props.subject?.designation || props.subject?.secondary_label) || '______________________________');
@@ -590,7 +625,10 @@ async function openSavedReportEditor(report) {
             ? savedHeadId
             : (autoSignatoryId.value ?? null);
         signatorySelectionTouched.value = true;
-        draftValues.value = cloneDraftValues(reportDetail.daily_values ?? []);
+        // Re-apply the current half-day blanking: a half-day event added or
+        // changed after the report was saved must still leave that half
+        // blank in the editor, instead of showing the saved times.
+        draftValues.value = cloneDraftValues(reportDetail.daily_values ?? []).map(clearHalfDayFields);
         showGenerateDialog.value = true;
     } catch (error) {
         resetReportEditState();
@@ -930,7 +968,7 @@ function buildDtrDocumentRows(startValue, endValue, workDays, rows, blockedEvent
                 key: `special-${workDate}`,
                 kind: blockedEvent.event_type === 'work_suspension' ? 'work_suspension' : 'special',
                 day_number: cursor.date(),
-                label: blockedEvent.event_type === 'work_suspension' ? 'WORK SUSPENSION' : 'HOLIDAY',
+                label: eventLabelFor(blockedEvent),
             });
             cursor = cursor.add(1, 'day');
             continue;
@@ -990,9 +1028,7 @@ function buildDtrDocumentRows(startValue, endValue, workDays, rows, blockedEvent
             day_number: cursor.date(),
             values: valuesByDate.get(workDate) ?? createEmptyDraftRow(workDate),
             half_day_portion: halfDayEvent?.day_portion ?? null,
-            half_day_label: halfDayEvent
-                ? (halfDayEvent.event_type === 'work_suspension' ? 'WORK SUSPENSION' : 'HOLIDAY')
-                : null,
+            half_day_label: eventLabelFor(halfDayEvent),
         });
 
         cursor = cursor.add(1, 'day');
