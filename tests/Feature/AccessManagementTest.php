@@ -74,11 +74,27 @@ class AccessManagementTest extends TestCase
             ->assertOk();
 
         $this->actingAs($admin)
+            ->get('/certifications/non-ros')
+            ->assertOk();
+
+        $this->actingAs($admin)
             ->get('/calendar')
             ->assertOk();
 
         $this->actingAs($admin)
             ->get('/swa')
+            ->assertOk();
+
+        $this->actingAs($admin)
+            ->get('/dtr')
+            ->assertOk();
+
+        $this->actingAs($admin)
+            ->get('/dtr/personal')
+            ->assertOk();
+
+        $this->actingAs($admin)
+            ->get('/dtr/employee')
             ->assertOk();
     }
 
@@ -91,11 +107,27 @@ class AccessManagementTest extends TestCase
             ->assertForbidden();
 
         $this->actingAs($staff)
+            ->get('/certifications/non-ros')
+            ->assertForbidden();
+
+        $this->actingAs($staff)
             ->get('/calendar')
             ->assertForbidden();
 
         $this->actingAs($staff)
             ->get('/swa')
+            ->assertForbidden();
+
+        $this->actingAs($staff)
+            ->get('/dtr')
+            ->assertForbidden();
+
+        $this->actingAs($staff)
+            ->get('/dtr/personal')
+            ->assertForbidden();
+
+        $this->actingAs($staff)
+            ->get('/dtr/employee')
             ->assertForbidden();
     }
 

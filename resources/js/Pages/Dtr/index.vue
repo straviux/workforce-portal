@@ -1,14 +1,8 @@
 <script setup>
-import { ref } from 'vue';
-import { Head } from '@inertiajs/vue3';
+import { Head, Link } from '@inertiajs/vue3';
 import WorkforceLayout from '@/Layouts/WorkforceLayout.vue';
-import PersonalDtrModal from '@/Pages/Dtr/Modal/PersonalDtrModal.vue';
-import EmployeeDtrModal from '@/Pages/Dtr/Modal/EmployeeDtrModal.vue';
 
 defineOptions({ layout: WorkforceLayout });
-
-const showPersonalDtrModal = ref(false);
-const showEmployeeDtrModal = ref(false);
 </script>
 
 <template>
@@ -23,9 +17,8 @@ const showEmployeeDtrModal = ref(false);
     </div>
 
     <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        <button type="button"
-            class="ios-card p-5 text-left transition-all hover:-translate-y-0.5 hover:shadow-lg cursor-pointer"
-            @click="showPersonalDtrModal = true">
+        <Link :href="route('dtr.personal')"
+            class="ios-card p-5 text-left transition-all hover:-translate-y-0.5 hover:shadow-lg cursor-pointer">
             <div class="flex items-start justify-between gap-4">
                 <div class="flex items-start gap-3 min-w-0">
                     <div
@@ -45,11 +38,10 @@ const showEmployeeDtrModal = ref(false);
 
                 <AppIcon name="ChevronRight" :size="18" class="text-surface-400 mt-1" />
             </div>
-        </button>
+        </Link>
 
-        <button type="button"
-            class="ios-card p-5 text-left transition-all hover:-translate-y-0.5 hover:shadow-lg cursor-pointer"
-            @click="showEmployeeDtrModal = true">
+        <Link :href="route('dtr.employee')"
+            class="ios-card p-5 text-left transition-all hover:-translate-y-0.5 hover:shadow-lg cursor-pointer">
             <div class="flex items-start justify-between gap-4">
                 <div class="flex items-start gap-3 min-w-0">
                     <div
@@ -69,9 +61,6 @@ const showEmployeeDtrModal = ref(false);
 
                 <AppIcon name="ChevronRight" :size="18" class="text-surface-400 mt-1" />
             </div>
-        </button>
+        </Link>
     </div>
-
-    <PersonalDtrModal v-model:show="showPersonalDtrModal" />
-    <EmployeeDtrModal v-model:show="showEmployeeDtrModal" />
 </template>

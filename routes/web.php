@@ -41,6 +41,10 @@ Route::middleware('auth')->group(function () {
         ->middleware('check.permission:certifications.view')
         ->name('certifications.index');
 
+    Route::get('/certifications/non-ros', fn () => inertia('Certifications/NonRos'))
+        ->middleware('check.permission:certifications.view')
+        ->name('certifications.non-ros');
+
     Route::get('/calendar', fn () => inertia('Calendar/index'))
         ->middleware('check.permission:calendar.view')
         ->name('calendar.index');
@@ -60,6 +64,14 @@ Route::middleware('auth')->group(function () {
     Route::get('/dtr', fn () => inertia('Dtr/index'))
         ->middleware('check.permission:dtr.view')
         ->name('dtr.index');
+
+    Route::get('/dtr/personal', fn () => inertia('Dtr/Personal'))
+        ->middleware('check.permission:dtr.view')
+        ->name('dtr.personal');
+
+    Route::get('/dtr/employee', fn () => inertia('Dtr/Employee'))
+        ->middleware('check.permission:dtr.view')
+        ->name('dtr.employee');
 
     Route::get('/offices', fn () => inertia('Offices/index'))
         ->middleware('check.permission:offices.view')
