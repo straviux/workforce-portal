@@ -329,7 +329,7 @@
     ]
   },
   "resources/js/Pages/Dtr/Employee.vue": {
-    "file": "assets/Employee-DGGHwjQE.js",
+    "file": "assets/Employee-C6j-_Za5.js",
     "name": "Employee",
     "src": "resources/js/Pages/Dtr/Employee.vue",
     "isDynamicEntry": true,
@@ -345,7 +345,7 @@
     ]
   },
   "resources/js/Pages/Dtr/Modal/DtrWorkspace.vue": {
-    "file": "assets/DtrWorkspace-7Nj79nFd.js",
+    "file": "assets/DtrWorkspace-CON6U0Cv.js",
     "name": "DtrWorkspace",
     "src": "resources/js/Pages/Dtr/Modal/DtrWorkspace.vue",
     "isDynamicEntry": true,
@@ -365,7 +365,7 @@
     ]
   },
   "resources/js/Pages/Dtr/Personal.vue": {
-    "file": "assets/Personal-QWdMeuqv.js",
+    "file": "assets/Personal-DHWPE-L5.js",
     "name": "Personal",
     "src": "resources/js/Pages/Dtr/Personal.vue",
     "isDynamicEntry": true,
@@ -744,7 +744,7 @@
     ]
   },
   "resources/js/Pages/Swa/Employee.vue": {
-    "file": "assets/Employee-DC1-hvl0.js",
+    "file": "assets/Employee-QTo7cr2W.js",
     "name": "Employee",
     "src": "resources/js/Pages/Swa/Employee.vue",
     "isDynamicEntry": true,
@@ -760,7 +760,7 @@
     ]
   },
   "resources/js/Pages/Swa/Modal/SwaWorkspace.vue": {
-    "file": "assets/SwaWorkspace-BAmjPD3S.js",
+    "file": "assets/SwaWorkspace-1qap8iaP.js",
     "name": "SwaWorkspace",
     "src": "resources/js/Pages/Swa/Modal/SwaWorkspace.vue",
     "isDynamicEntry": true,
@@ -780,7 +780,7 @@
     ]
   },
   "resources/js/Pages/Swa/Personal.vue": {
-    "file": "assets/Personal-6VOAKBBX.js",
+    "file": "assets/Personal-DU9m2sxh.js",
     "name": "Personal",
     "src": "resources/js/Pages/Swa/Personal.vue",
     "isDynamicEntry": true,
@@ -822,7 +822,7 @@
     ]
   },
   "resources/js/app.js": {
-    "file": "assets/app-BzT2RxXP.js",
+    "file": "assets/app-LVXFmFOC.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,
