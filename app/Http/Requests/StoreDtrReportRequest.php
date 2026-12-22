@@ -18,8 +18,15 @@ class StoreDtrReportRequest extends FormRequest
         return [
             'period_start_date' => ['required', 'date'],
             'period_end_date' => ['required', 'date', 'after_or_equal:period_start_date'],
-            // Signatory fields are accepted but ignored: the snapshot is
-            // resolved server-side from the centrally configured DTR preset.
+            // Signatory fields are accepted but ignored, except the explicit
+            // office head choice: the snapshot is resolved server-side from
+            // the chosen Part A head, else from the centrally configured
+            // DTR preset.
+            'office_head_signatory_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('signatories', 'id')->where('part', 'A'),
+            ],
             'signatory_titles' => ['nullable', 'array'],
             'signatory_titles.*' => ['string', 'max:255'],
             'signatory_name_underline' => ['nullable', 'boolean'],

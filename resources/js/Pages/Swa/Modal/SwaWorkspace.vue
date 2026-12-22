@@ -194,6 +194,14 @@
                 </div>
 
                 <div v-else class="ios-card p-4">
+                    <div class="ios-form-group mb-3">
+                        <label class="ios-label">Office Head Signatory</label>
+                        <Select v-model="selectedSignatoryId" :options="officeHeads"
+                            optionLabel="name" optionValue="id"
+                            placeholder="Select office head signatory" class="w-full"
+                            :disabled="!officeHeads.length"
+                            @change="signatorySelectionTouched = true" />
+                    </div>
                     <div class="space-y-1 text-sm">
                         <p class="font-medium text-surface-800 dark:text-surface-100" :style="signatoryNameUnderline
                             ? 'display:inline-block;padding-bottom:2px;border-bottom:1px solid currentColor;'
@@ -207,7 +215,7 @@
                             </p>
                         </template>
                         <p class="text-xs text-surface-400 mt-2">
-                            Signatory from the Offices module: the office head, else its main office head, else the first office head.
+                            Signatory from the Offices module: the office head, else its main office head, else the first office head. You may choose another office head.
                         </p>
                     </div>
                 </div>
@@ -383,6 +391,9 @@ import {
     resolveOfficeDisplay,
     defaultDisplayLines,
     resolveSavedSignatory,
+    titleTexts,
+    normalizeTitleEntries,
+    normalizeOfficeScopes,
 } from '@/Composables/officeSignatory';
 import swaReportTemplateCss from '@/Pages/Swa/Pdf/swa-report-template.css?raw';
 
@@ -506,14 +517,38 @@ const editingReportId = ref(null);
 const editingReportTaskRows = ref([]);
 // Central offices from the Offices module (fetched when the workspace
 // opens and whenever the generate dialog opens). The backend resolves
-// the saved report's signature block from the Offices module, so the
-// workspace never sends signatory fields of its own.
+// the saved report's signature block from the Offices module; the
+// workspace sends only the chosen office head id, and the backend
+// resolves the titles and display flags for it.
 const centralOffices = ref([]);
 // Personal SWA and Employee SWA have separate signatory titles in the
 // global Signatories configuration; the preview resolves the scope
 // from this workspace's type.
 const swaSignatoryScope = computed(() => props.moduleType === 'employee' ? 'employee_swa' : 'personal_swa');
 const centralSignatoryDisplay = computed(() => resolveOfficeDisplay(officeHeads.value, centralOffices.value, props.subject?.office_of_assignment || props.subject?.office || null, swaSignatoryScope.value));
+// The Generate dialog lets the user pick the office head, like the
+// Certification form: the dropdown defaults to the office's head (else
+// the first office head) and follows it until the user picks another.
+const selectedSignatoryId = ref(null);
+const signatorySelectionTouched = ref(false);
+const autoSignatoryId = computed(() => centralSignatoryDisplay.value?.head?.id ?? officeHeads.value[0]?.id ?? null);
+const selectedSignatoryDisplay = computed(() => {
+    const head = officeHeads.value.find((entry) => entry.id === selectedSignatoryId.value) ?? null;
+    if (!head) return null;
+
+    const titles = titleTexts(normalizeTitleEntries(head.titles ?? head.title), swaSignatoryScope.value);
+    const officeScopes = normalizeOfficeScopes(head.office_scopes ?? head.officeScopes);
+
+    return {
+        head,
+        titles,
+        underline: true,
+        showDesignation: true,
+        showOffice: officeScopes !== null ? officeScopes.includes(swaSignatoryScope.value) : titles.length > 0,
+        infoOrder: 'designation_first',
+    };
+});
+const signatoryDisplay = computed(() => selectedSignatoryDisplay.value ?? centralSignatoryDisplay.value ?? null);
 
 async function loadCentralOffices() {
     try {
@@ -583,7 +618,14 @@ const hasDraftPreview = computed(() => draftRows.value.length > 0);
 const hasDraftEditorValues = computed(() => hasDraftPreview.value && draftDates.value.length > 0);
 const isEditingReport = computed(() => editingReportId.value !== null);
 const officeHeads = computed(() => props.officeHeads ?? []);
-const selectedOfficeHead = computed(() => centralSignatoryDisplay.value?.head ?? null);
+const selectedOfficeHead = computed(() => signatoryDisplay.value?.head ?? null);
+// Until the user picks another head, the selection follows the office's
+// head (which arrives once the Offices module loads).
+watch(autoSignatoryId, () => {
+    if (!showGenerateDialog.value || signatorySelectionTouched.value) return;
+
+    selectedSignatoryId.value = autoSignatoryId.value ?? null;
+});
 const draftSourceRows = computed(() => isEditingReport.value && editingReportTaskRows.value.length
     ? editingReportTaskRows.value
     : normalizedTasks.value);
@@ -662,7 +704,7 @@ const preparedByTitle = computed(() => formatUpperText(props.subject?.designatio
 const reviewerName = computed(() => formatUpperText(selectedOfficeHead.value?.name || page.props.auth?.user?.name) || '______________________________');
 const reviewerTitles = computed(() => {
     if (selectedOfficeHead.value) {
-        return formatUpperList(centralSignatoryDisplay.value?.titles ?? []);
+        return formatUpperList(signatoryDisplay.value?.titles ?? []);
     }
 
     const fallbackTitle = formatUpperText(page.props.auth?.user?.designation || page.props.auth?.user?.office_designation) || 'PROGRAM MANAGER';
@@ -670,10 +712,10 @@ const reviewerTitles = computed(() => {
     return [fallbackTitle];
 });
 const reviewerOffice = computed(() => formatUpperText(selectedOfficeHead.value?.office || page.props.auth?.user?.office));
-const signatoryNameUnderline = computed(() => centralSignatoryDisplay.value?.underline ?? true);
-const signatoryShowDesignation = computed(() => centralSignatoryDisplay.value?.showDesignation ?? true);
-const signatoryShowOffice = computed(() => centralSignatoryDisplay.value?.showOffice ?? true);
-const signatoryInfoOrder = computed(() => centralSignatoryDisplay.value?.infoOrder ?? 'designation_first');
+const signatoryNameUnderline = computed(() => signatoryDisplay.value?.underline ?? true);
+const signatoryShowDesignation = computed(() => signatoryDisplay.value?.showDesignation ?? true);
+const signatoryShowOffice = computed(() => signatoryDisplay.value?.showOffice ?? true);
+const signatoryInfoOrder = computed(() => signatoryDisplay.value?.infoOrder ?? 'designation_first');
 const reviewerDetailLines = computed(() => buildOrderedSignatoryDetailLines(
     reviewerTitles.value,
     reviewerOffice.value,
@@ -682,7 +724,7 @@ const reviewerDetailLines = computed(() => buildOrderedSignatoryDetailLines(
     signatoryInfoOrder.value,
 ));
 const documentPeriodLabel = computed(() => formatSwaPeriodLabel(generation.period_start_date, generation.period_end_date));
-const signatoryPreviewLines = computed(() => defaultDisplayLines(centralSignatoryDisplay.value));
+const signatoryPreviewLines = computed(() => defaultDisplayLines(signatoryDisplay.value));
 const draftEditorRows = computed(() => draftDates.value.map((workDate) => ({
     work_date: workDate,
     task_values: draftRows.value.map((task) => ({
@@ -762,6 +804,8 @@ function openGenerateDialog() {
 
     loadCentralOffices();
     resetReportEditState();
+    selectedSignatoryId.value = autoSignatoryId.value ?? null;
+    signatorySelectionTouched.value = false;
     clearDraftPreview();
     showGenerateDialog.value = true;
 }
@@ -786,6 +830,11 @@ async function openSavedReportEditor(report) {
         generation.work_days = [...(reportDetail.work_days ?? [])];
         generation.period_start_date = parseDateValue(reportDetail.period_start_date);
         generation.period_end_date = parseDateValue(reportDetail.period_end_date);
+        const savedHeadId = reportDetail.office_head_signatory_id;
+        selectedSignatoryId.value = officeHeads.value.some((entry) => entry.id === savedHeadId)
+            ? savedHeadId
+            : (autoSignatoryId.value ?? null);
+        signatorySelectionTouched.value = true;
         draftRows.value = reportRows;
         draftDates.value = reportRows[0]?.daily_values?.map((value) => value.work_date) ?? [];
         showGenerateDialog.value = true;
@@ -918,6 +967,7 @@ function emitSaveReport() {
         period_start_date: formatDateForApi(generation.period_start_date),
         period_end_date: formatDateForApi(generation.period_end_date),
         work_days: [...generation.work_days],
+        office_head_signatory_id: selectedSignatoryId.value,
         draft_rows: draftRows.value.map((row) => ({
             sort_order: row.sort_order,
             daily_values: row.daily_values.map((value) => ({

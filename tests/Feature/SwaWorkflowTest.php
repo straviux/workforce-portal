@@ -208,6 +208,40 @@ class SwaWorkflowTest extends TestCase
         $this->assertSame(['Employee Manager', 'Legacy Manager'], $employeeReport->signatory_titles);
     }
 
+    public function test_swa_report_uses_explicitly_chosen_office_head_signatory(): void
+    {
+        /** @var User $admin */
+        $admin = User::factory()->createOne([
+            'username' => 'swa-explicit-head',
+            'office' => 'Scholarship Program',
+        ]);
+        $admin->assignRole('admin');
+
+        $defaultHead = $this->officeHeadSignatory();
+        $chosenHead = Signatory::query()->create([
+            'part' => 'A',
+            'name' => 'Ben Cruz',
+            'office' => 'Office of the Governor',
+            'title' => ['Deputy Program Manager'],
+        ]);
+
+        $this->actingAs($admin)
+            ->putJson('/api/swa/personal/tasks', ['tasks' => $this->taskPayload()])
+            ->assertOk();
+
+        $response = $this->actingAs($admin)
+            ->postJson('/api/swa/personal/reports', $this->reportPayload(
+                overrides: ['office_head_signatory_id' => $chosenHead->id],
+            ))
+            ->assertCreated();
+
+        $report = SwaReport::query()->findOrFail($response->json('data.id'));
+        $this->assertSame($chosenHead->id, $report->office_head_signatory_id);
+        $this->assertSame('Ben Cruz', $report->signatory_name);
+        $this->assertSame(['Deputy Program Manager'], $report->signatory_titles);
+        $this->assertNotSame($defaultHead->id, $report->office_head_signatory_id);
+    }
+
     public function test_swa_signatory_office_fallback_omits_office_without_scope_titles(): void
     {
         /** @var User $admin */

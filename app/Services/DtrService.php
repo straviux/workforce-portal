@@ -341,7 +341,19 @@ class DtrService
      */
     private function resolveSignatory(array $validated, ?Model $subject = null): array
     {
-        $signatory = Office::resolveSnapshot($subject ? Office::effectiveOffice($subject) : null, 'dtr');
+        // A client may explicitly choose a Part A office head (the Generate
+        // dialog's dropdown); otherwise the snapshot comes from the Offices
+        // module (the subject office's assigned head, else its main office's
+        // head), falling back to the first Part A office head.
+        $selectedHead = filled($validated['office_head_signatory_id'] ?? null)
+            ? Signatory::query()
+                ->where('part', 'A')
+                ->findOrFail($validated['office_head_signatory_id'])
+            : null;
+
+        $signatory = $selectedHead !== null
+            ? Office::resolveSnapshotForHead($selectedHead, 'dtr')
+            : Office::resolveSnapshot($subject ? Office::effectiveOffice($subject) : null, 'dtr');
 
         if ($signatory === null) {
             throw ValidationException::withMessages([
