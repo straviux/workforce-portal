@@ -27,10 +27,6 @@
     flex-direction: column;
 }
 
-.swa-sheet__header-text {
-    /* flex: 1 removed so logos stay close to header text */
-}
-
 .swa-sheet__logo {
     width: 70px;
     height: 70px;
