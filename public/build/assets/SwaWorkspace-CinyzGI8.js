@@ -1,4 +1,4 @@
-import{r as e}from"./chunk-7ZXdHUL4.js";import{t}from"./axios-CXpDOz9f.js";import{E as n,G as r,H as i,N as a,P as o,U as s,V as c,X as l,b as ee,c as u,ft as d,g as f,h as te,ht as p,j as m,k as h,l as g,mt as ne,o as _,pt as re,q as v,r as y,s as b,u as x}from"./runtime-core.esm-bundler-7RipM9Q3.js";import{a as ie}from"./runtime-dom.esm-bundler-CHpC2xaF.js";import{a as ae}from"./dist-BO9zXGmV.js";import{n as oe}from"./usetoast-QNkLEtka.js";import{t as S}from"./dayjs.min-BWiVzJcI.js";import{t as se}from"./contextmenu-D_C6EqU6.js";import{n as ce,o as le,r as ue,s as de}from"./officeSignatory-DaN31KFN.js";import{n as fe}from"./PdfPreviewModal-hpank8WF.js";import{n as pe,t as me}from"./usePdfPrint-CZJyGr9Y.js";import{t as he}from"./SwaReportTemplate-Dh2mgBur.js";var C=e(S()),ge=`.swa-sheet {
+import{r as e}from"./chunk-7ZXdHUL4.js";import{t}from"./axios-CXpDOz9f.js";import{E as n,G as r,H as i,N as a,P as o,U as s,V as c,X as l,b as ee,c as u,ft as d,g as f,h as te,ht as p,j as m,k as h,l as g,mt as ne,o as _,pt as re,q as v,r as y,s as b,u as x}from"./runtime-core.esm-bundler-7RipM9Q3.js";import{a as ie}from"./runtime-dom.esm-bundler-CHpC2xaF.js";import{a as ae}from"./dist-BO9zXGmV.js";import{n as oe}from"./usetoast-QNkLEtka.js";import{t as S}from"./dayjs.min-BWiVzJcI.js";import{t as se}from"./contextmenu-D_C6EqU6.js";import{n as ce,o as le,r as ue,s as de}from"./officeSignatory-DaN31KFN.js";import{n as fe}from"./PdfPreviewModal-hpank8WF.js";import{n as pe,t as me}from"./usePdfPrint-CZJyGr9Y.js";import{t as he}from"./SwaReportTemplate-Cokkz4Mc.js";var C=e(S()),ge=`.swa-sheet {
     /* 82% of the A4 width, fixed in physical units so the in-app preview
      * and the browser print preview use identical dimensions. */
     --swa-doc-width: 172.2mm;
@@ -27,10 +27,6 @@ import{r as e}from"./chunk-7ZXdHUL4.js";import{t}from"./axios-CXpDOz9f.js";impor
     flex-direction: column;
 }
 
-.swa-sheet__header-text {
-    /* flex: 1 removed so logos stay close to header text */
-}
-
 .swa-sheet__logo {
     width: 70px;
     height: 70px;
@@ -55,7 +51,7 @@ import{r as e}from"./chunk-7ZXdHUL4.js";import{t}from"./axios-CXpDOz9f.js";impor
 
 .swa-layout-table {
     width: var(--swa-doc-width);
-    max-width: 100%;
+    max-width: 92%;
     border-collapse: collapse;
     table-layout: fixed;
     font-size: 11px;
@@ -216,7 +212,7 @@ import{r as e}from"./chunk-7ZXdHUL4.js";import{t}from"./axios-CXpDOz9f.js";impor
 
 .swa-attestation {
     width: var(--swa-doc-width);
-    max-width: 100%;
+    max-width: 92%;
     margin: 0 auto !important;
     text-indent: 36px;
     margin-top: 8px !important;
@@ -228,7 +224,7 @@ import{r as e}from"./chunk-7ZXdHUL4.js";import{t}from"./axios-CXpDOz9f.js";impor
 
 .swa-signatures {
     width: var(--swa-doc-width);
-    max-width: 100%;
+    max-width: 92%;
     margin: 0 auto;
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -267,7 +263,7 @@ import{r as e}from"./chunk-7ZXdHUL4.js";import{t}from"./axios-CXpDOz9f.js";impor
 
 .swa-revision-table {
     width: var(--swa-doc-width);
-    max-width: 100%;
+    max-width: 92%;
     margin-top: 28px;
     border-collapse: collapse;
     font-size: 10px;
