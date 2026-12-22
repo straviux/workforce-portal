@@ -1,0 +1,1 @@
+function e(e){let t=(Array.isArray(e)?e:[]).reduce((e,t)=>(t?.part&&(e[t.part]=(e[t.part]??0)+1),e),{}),n=[];(t.A??0)<1&&n.push(`A`);for(let e of[`B`,`C`,`D`])(t[e]??0)!==1&&n.push(e);return{complete:n.length===0,missing:n}}export{e as t};

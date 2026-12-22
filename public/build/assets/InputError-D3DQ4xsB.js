@@ -1,0 +1,1 @@
+import{ht as e,k as t,l as n,u as r}from"./runtime-core.esm-bundler-7RipM9Q3.js";var i={key:0,class:`text-red-500 text-xs mt-1`},a={__name:`InputError`,props:{message:{type:String,default:``}},setup(a){return(o,s)=>a.message?(t(),r(`div`,i,e(a.message),1)):n(``,!0)}};export{a as t};
