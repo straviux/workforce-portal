@@ -205,6 +205,27 @@ class AccessManagementTest extends TestCase
         $this->assertSame(1, Certification::query()->count());
     }
 
+    public function test_non_ros_certification_list_handles_scoped_signatory_titles(): void
+    {
+        $admin = $this->makeAdminUser();
+
+        Signatory::query()->create([
+            'part' => 'A',
+            'name' => 'Juan Dela Cruz',
+            'office' => 'Office of the Governor',
+            'title' => [
+                ['text' => 'Program Manager', 'scopes' => ['personal_swa']],
+                ['text' => 'Administrative Officer V', 'scopes' => ['certification']],
+            ],
+        ]);
+
+        $this->actingAs($admin)
+            ->getJson('/api/certifications/non-ros')
+            ->assertOk()
+            ->assertJsonPath('office_heads.0.titles', ['Administrative Officer V'])
+            ->assertJsonPath('office_heads.0.title', 'Administrative Officer V');
+    }
+
     public function test_admin_can_update_non_ros_certification_signatory_snapshot_settings(): void
     {
         $admin = $this->makeAdminUser();

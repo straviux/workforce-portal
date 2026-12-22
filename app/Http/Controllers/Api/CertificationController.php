@@ -6,8 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreNonRosCertificationRequest;
 use App\Http\Requests\UpdateNonRosCertificationRequest;
 use App\Models\Certification;
-use App\Models\Signatory;
 use App\Models\Office;
+use App\Models\Signatory;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -133,7 +133,7 @@ class CertificationController extends Controller
             ->orderBy('name')
             ->get()
             ->map(function (Signatory $signatory) {
-                $titles = array_values(array_filter($signatory->title ?? []));
+                $titles = $signatory->titlesForScope('certification');
 
                 return [
                     'id' => $signatory->id,
@@ -185,7 +185,7 @@ class CertificationController extends Controller
     private function buildSubjectName(string $subjectFirstName, ?string $subjectMiddleName, string $subjectLastName): string
     {
         return collect([$subjectFirstName, $subjectMiddleName, $subjectLastName])
-            ->filter(fn($value) => filled($value))
+            ->filter(fn ($value) => filled($value))
             ->implode(' ');
     }
 }
